@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Earth Pulse</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --g900:#14532d;--g800:#166534;--g700:#15803d;--g600:#16a34a;--g500:#22c55e;--g400:#4ade80;--g100:#dcfce7;--g50:#f0fdf4;
+      --s800:#1e293b;--s700:#334155;--s600:#475569;--s500:#64748b;--s400:#94a3b8;--s300:#cbd5e1;--s200:#e2e8f0;--s100:#f1f5f9;
+      --b600:#2563eb;--b100:#dbeafe;--b50:#eff6ff;--white:#ffffff;
+    }
+    body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;background:linear-gradient(160deg,#052e16 0%,#14532d 55%,#1a4731 100%);min-height:100vh;padding:32px 16px 60px;color:var(--s800)}
+    .container{max-width:700px;margin:0 auto}
+
+    /* LOGIN */
+    #login-screen{display:flex;position:fixed;inset:0;z-index:9999;background:linear-gradient(160deg,#020f07 0%,#0a2e16 50%,#0f3d1f 100%);align-items:center;justify-content:center;padding:20px}
+    .login-box{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:24px;padding:48px 40px;max-width:420px;width:100%;text-align:center;box-shadow:0 32px 80px rgba(0,0,0,.5);backdrop-filter:blur(12px)}
+    .login-logo{width:80px;height:80px;border-radius:50%;margin:0 auto 16px;display:block;object-fit:cover;border:2px solid rgba(74,222,128,.3);box-shadow:0 4px 20px rgba(74,222,128,.2)}
+    .login-title{font-size:28px;font-weight:900;color:#fff;letter-spacing:-.5px;margin-bottom:6px}
+    .login-title span{color:#4ade80}
+    .login-sub{font-size:14px;color:rgba(255,255,255,.5);margin-bottom:36px;line-height:1.5}
+    .login-btn{width:100%;padding:14px 20px;border-radius:12px;border:none;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:12px}
+    .login-btn-google{background:#fff;color:#1e293b;box-shadow:0 2px 12px rgba(0,0,0,.2)}
+    .login-btn-google:hover{background:#f8fafc;transform:translateY(-1px)}
+    .login-btn-email{background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.15);color:#fff}
+    .login-btn-email:hover{background:rgba(255,255,255,.14);transform:translateY(-1px)}
+    .login-divider{display:flex;align-items:center;gap:12px;margin:4px 0 16px}
+    .login-divider span{font-size:12px;color:rgba(255,255,255,.3);white-space:nowrap}
+    .login-divider::before,.login-divider::after{content:'';flex:1;height:1px;background:rgba(255,255,255,.1)}
+    .login-roles{display:flex;gap:10px;margin-top:28px}
+    .login-role{flex:1;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:12px 10px;text-align:center}
+    .login-role .ri{font-size:20px;display:block;margin-bottom:4px}
+    .login-role .rn{font-size:12px;font-weight:700;color:rgba(255,255,255,.7)}
+    .login-role .rd{font-size:10.5px;color:rgba(255,255,255,.35);margin-top:2px}
+    .login-footer{font-size:11px;color:rgba(255,255,255,.25);margin-top:24px}
+
+    /* APP HEADER */
+    #app-header{display:none;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:12px 18px;margin-bottom:20px;align-items:center;justify-content:space-between}
+    .app-header-left{display:flex;align-items:center;gap:10px}
+    .user-avatar{width:32px;height:32px;border-radius:50%;background:var(--g700);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff;flex-shrink:0}
+    .user-name{font-size:13px;font-weight:700;color:#fff}
+    .user-role{font-size:11px;color:rgba(255,255,255,.5)}
+    .role-badge{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;padding:2px 8px;border-radius:20px}
+    .role-badge-admin{background:rgba(134,239,172,.2);color:#86efac;border:1px solid rgba(134,239,172,.3)}
+    .role-badge-partner{background:rgba(147,197,253,.2);color:#93c5fd;border:1px solid rgba(147,197,253,.3)}
+    .logout-btn{font-size:12px;font-weight:600;color:rgba(255,255,255,.4);background:none;border:1px solid rgba(255,255,255,.15);border-radius:7px;padding:6px 12px;cursor:pointer;font-family:inherit;transition:all .15s}
+    .logout-btn:hover{color:#fff;border-color:rgba(255,255,255,.3)}
+
+    /* HEADER */
+    .header{text-align:center;margin-bottom:36px}
+    .header-logo{width:88px;height:88px;border-radius:50%;margin:0 auto 14px;display:block;object-fit:cover;filter:drop-shadow(0 8px 24px rgba(0,0,0,.35))}
+    .header h1{font-size:30px;font-weight:800;color:#fff;letter-spacing:-.5px}
+    .header p{font-size:14px;color:rgba(255,255,255,.6);margin-top:6px}
+
+    /* B2B/B2C TOGGLE */
+    .mode-toggle{display:flex;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:4px;margin-bottom:20px;gap:4px}
+    .mode-btn{flex:1;padding:8px 12px;border-radius:8px;border:none;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer;transition:all .15s;color:rgba(255,255,255,.5);background:transparent}
+    .mode-btn.active{background:#fff;color:var(--s800);box-shadow:0 2px 8px rgba(0,0,0,.15)}
+
+    /* CARD */
+    .card{background:#fff;border-radius:20px;padding:32px;box-shadow:0 20px 60px rgba(0,0,0,.25);margin-bottom:20px}
+    .section-label{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--s500);margin-bottom:10px}
+    .field{margin-bottom:20px}
+    label{display:block;font-size:13px;font-weight:600;color:var(--s700);margin-bottom:6px}
+    select,input[type="number"]{width:100%;padding:11px 14px;border:1.5px solid var(--s200);border-radius:10px;font-size:15px;color:var(--s800);background:var(--s100);transition:border-color .15s,background .15s;appearance:none;-webkit-appearance:none;outline:none;font-family:inherit}
+    select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2364748b' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:38px}
+    select:focus,input[type="number"]:focus{border-color:var(--g600);background:#fff}
+    .forest-type-badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:4px 10px;border-radius:20px;margin-top:6px}
+    .badge-boreal{background:#dbeafe;color:#1d4ed8}.badge-temperate{background:#dcfce7;color:#15803d}.badge-mixed{background:#ede9fe;color:#6d28d9}.badge-atlantic{background:#cffafe;color:#0e7490}.badge-mediterranean{background:#fef3c7;color:#b45309}
+    .input-group{display:flex;gap:10px}
+    .input-group input{flex:1}
+    .input-suffix{display:flex;align-items:center;padding:0 14px;background:var(--s200);border:1.5px solid var(--s200);border-radius:10px;font-size:13px;font-weight:600;color:var(--s500);white-space:nowrap}
+    .divider{height:1px;background:var(--s200);margin:24px 0}
+
+    /* RESULT */
+    .result-card{border-radius:14px;padding:24px;background:var(--g50);border:1.5px solid var(--g100)}
+    .result-empty{text-align:center;color:var(--s500);font-size:14px;padding:8px 0}
+    .result-empty .icon{font-size:36px;display:block;margin-bottom:8px;opacity:.35}
+    .result-main{display:none}
+    .result-main.visible{display:block}
+    .result-headline{font-size:13px;font-weight:600;color:var(--g700);margin-bottom:4px}
+    .result-big{font-size:48px;font-weight:800;color:var(--g800);letter-spacing:-1.5px;line-height:1;margin-bottom:2px}
+    .result-big span{font-size:20px;font-weight:600;letter-spacing:-.5px}
+    .result-sub{font-size:13px;color:var(--s500);margin-bottom:20px}
+    .stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}
+    .stat-box{background:#fff;border-radius:10px;padding:12px 14px;border:1px solid var(--s200)}
+    .stat-box .stat-label{font-size:11px;font-weight:600;color:var(--s500);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+    .stat-box .stat-value{font-size:18px;font-weight:700;color:var(--s800)}
+    .stat-box .stat-unit{font-size:11px;color:var(--s500);font-weight:400}
+    .equiv-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--s500);margin-bottom:10px}
+    .equiv-list{display:flex;flex-direction:column;gap:8px}
+    .equiv-item{display:flex;align-items:center;gap:10px;background:#fff;border-radius:10px;padding:10px 14px;border:1px solid var(--s200);font-size:13px}
+    .equiv-item .icon{font-size:20px;flex-shrink:0}
+    .equiv-item .text{color:var(--s600)}
+    .equiv-item .text strong{color:var(--s800);font-weight:700}
+
+    /* THREE PATHS */
+    #compensate-section{display:none}
+    .comp-header{margin-top:24px;margin-bottom:14px}
+    .comp-header h3{font-size:16px;font-weight:700;color:#fff}
+    .comp-header p{font-size:13px;color:rgba(255,255,255,.6);margin-top:3px}
+    .path-tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+    .path-tab{flex:1;min-width:140px;padding:10px 14px;border-radius:10px;border:1.5px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);color:rgba(255,255,255,.7);font-size:13px;font-weight:700;font-family:inherit;cursor:pointer;transition:all .15s;text-align:center}
+    .path-tab.active{background:#fff;color:var(--s800);border-color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.2)}
+    .path-panel{display:none;background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.12);border-radius:14px;padding:22px}
+    .path-panel.visible{display:block}
+    .path-title{font-size:15px;font-weight:800;color:#fff;margin-bottom:6px}
+    .path-desc{font-size:13px;color:rgba(255,255,255,.7);margin-bottom:16px;line-height:1.5}
+    .path-price{display:inline-flex;align-items:baseline;gap:6px;background:rgba(134,239,172,.15);border:1px solid rgba(134,239,172,.3);border-radius:8px;padding:6px 12px;margin-bottom:16px}
+    .path-price .amount{font-size:22px;font-weight:800;color:#86efac}
+    .path-price .label{font-size:12px;color:rgba(255,255,255,.6)}
+    .random-input-wrap{display:flex;gap:8px;margin-bottom:14px;align-items:center}
+    .random-input-wrap input{flex:1;padding:10px 14px;border-radius:10px;border:1.5px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#fff;font-size:16px;font-weight:700;font-family:inherit;outline:none}
+    .random-input-wrap input::placeholder{color:rgba(255,255,255,.3);font-weight:400}
+    .random-input-wrap .euro-label{font-size:18px;color:rgba(255,255,255,.7);font-weight:700;flex-shrink:0}
+    .random-result{font-size:13px;color:rgba(255,255,255,.7);margin-bottom:14px;min-height:20px}
+    .random-result strong{color:#86efac}
+    .individual-fields{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+    .indiv-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .indiv-field label{font-size:11px;font-weight:700;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:4px}
+    .indiv-field select,.indiv-field input{width:100%;padding:9px 12px;border-radius:9px;border:1.5px solid rgba(255,255,255,.15);background:rgba(255,255,255,.08);color:#fff;font-size:14px;font-family:inherit;outline:none;appearance:none;-webkit-appearance:none}
+    .indiv-field select option{background:#1e293b;color:#fff}
+    .gift-toggle{display:flex;align-items:center;gap:8px;margin-bottom:12px;cursor:pointer}
+    .gift-toggle input[type=checkbox]{width:16px;height:16px;accent-color:#86efac;cursor:pointer}
+    .gift-toggle span{font-size:13px;color:rgba(255,255,255,.7);font-weight:600}
+    #gift-fields{display:none}
+    .path-cta-btn{width:100%;padding:13px;background:linear-gradient(135deg,#16a34a,#15803d);border:none;border-radius:11px;color:#fff;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:8px}
+    .path-cta-btn:hover{background:linear-gradient(135deg,#15803d,#14532d);transform:translateY(-1px)}
+    .path-features{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+    .path-feature{display:flex;align-items:center;gap:8px;font-size:12.5px;color:rgba(255,255,255,.7)}
+    .path-feature .dot{width:6px;height:6px;border-radius:50%;background:#86efac;flex-shrink:0}
+
+    /* AD-HOC */
+    #adhoc-section{display:none}
+    .adhoc-inner{background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.1);border-radius:14px;padding:20px}
+    .adhoc-presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+    .preset-btn{padding:6px 12px;border-radius:20px;border:1.5px solid rgba(255,255,255,.15);background:rgba(255,255,255,.07);color:rgba(255,255,255,.8);font-size:12px;font-weight:600;font-family:inherit;cursor:pointer;transition:all .15s}
+    .preset-btn:hover,.preset-btn.selected{background:rgba(134,239,172,.18);border-color:rgba(134,239,172,.4);color:#86efac}
+    .adhoc-custom{display:flex;gap:8px;align-items:center;margin-bottom:14px}
+    .adhoc-custom input{flex:1;padding:9px 13px;border-radius:9px;border:1.5px solid rgba(255,255,255,.15);background:rgba(255,255,255,.08);color:#fff;font-size:14px;font-family:inherit;outline:none}
+    .adhoc-custom input::placeholder{color:rgba(255,255,255,.3)}
+    .adhoc-result{font-size:14px;color:rgba(255,255,255,.8);margin-bottom:14px;min-height:20px;line-height:1.5}
+    .adhoc-result strong{color:#86efac;font-size:16px}
+
+    /* MAP */
+    #map-section{display:none}
+    .map-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px}
+    .map-header-text h3{font-size:16px;font-weight:700;color:var(--s800)}
+    .map-header-text p{font-size:12px;color:var(--s500);margin-top:2px}
+    #project-map{width:100%;height:360px;border-radius:14px;overflow:hidden;border:1.5px solid var(--s200)}
+    .leaflet-popup-content-wrapper{border-radius:10px!important;box-shadow:0 4px 20px rgba(0,0,0,.15)!important}
+    .popup-inner{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+    .popup-inner h4{font-size:13px;font-weight:700;margin-bottom:3px;color:#1e293b}
+    .popup-inner p{font-size:11.5px;color:#64748b;margin-bottom:6px;line-height:1.4}
+    .popup-inner a{font-size:11.5px;font-weight:600;color:#16a34a;text-decoration:none}
+    .project-type-pill{display:inline-block;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;padding:2px 7px;border-radius:20px;margin-bottom:6px}
+    .pill-reforestation{background:#dcfce7;color:#15803d}
+    .pill-rewilding{background:#e0f2fe;color:#0369a1}
+    .pill-conservation{background:#fef3c7;color:#b45309}
+    .map-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px}
+    .legend-item{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--s600)}
+    .legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+
+    /* TRACKER */
+    #tracker-section{display:none}
+    .tracker-inner{background:var(--b50);border:1.5px solid var(--b100);border-radius:14px;padding:20px 24px}
+    .tracker-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+    .tracker-top h3{font-size:15px;font-weight:700;color:var(--s800)}
+    .tracker-reset{font-size:11px;color:var(--s400);cursor:pointer;background:none;border:none;font-family:inherit;padding:0;text-decoration:underline}
+    .tracker-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+    .tracker-stat .val{font-size:24px;font-weight:800;color:var(--b600);letter-spacing:-.5px}
+    .tracker-stat .lbl{font-size:11px;color:var(--s500);margin-top:2px;line-height:1.3}
+    .progress-bar-wrap{background:var(--s200);border-radius:99px;height:8px;overflow:hidden}
+    .progress-bar-fill{height:100%;background:linear-gradient(90deg,#22c55e,#16a34a);border-radius:99px;transition:width .6s ease;min-width:2%;max-width:100%}
+    .progress-label{display:flex;justify-content:space-between;font-size:11px;color:var(--s500);margin-top:6px}
+    .log-offset-btn{width:100%;margin-top:14px;padding:12px;background:var(--g600);color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;transition:background .15s}
+    .log-offset-btn:hover{background:var(--g700)}
+    .log-offset-btn:disabled{background:var(--s300);cursor:default}
+
+    /* MODAL */
+    .modal-overlay{display:none;position:fixed;inset:0;z-index:1000;background:rgba(5,46,22,.78);backdrop-filter:blur(5px);align-items:center;justify-content:center;padding:20px}
+    .modal-overlay.open{display:flex}
+    .modal-box{background:#fff;border-radius:20px;padding:32px;max-width:500px;width:100%;box-shadow:0 24px 80px rgba(0,0,0,.35);animation:fadeUp .3s ease;max-height:90vh;overflow-y:auto}
+    .modal-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px}
+    .modal-titles{flex:1}
+    .modal-title{font-size:18px;font-weight:800;color:var(--s800)}
+    .modal-subtitle{font-size:13px;color:var(--s500);margin-top:3px}
+    .modal-close{background:var(--s100);border:none;width:30px;height:30px;border-radius:50%;font-size:15px;cursor:pointer;color:var(--s500);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-left:12px}
+    .modal-field{margin-bottom:14px}
+    .modal-field label{display:block;font-size:11px;font-weight:700;color:var(--s500);margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px}
+    .modal-field input,.modal-field textarea,.modal-field select{width:100%;padding:10px 13px;border:1.5px solid var(--s200);border-radius:9px;font-size:14px;color:var(--s800);background:var(--s100);font-family:inherit;outline:none;resize:none;appearance:none}
+    .modal-field input:focus,.modal-field textarea:focus,.modal-field select:focus{border-color:var(--g600);background:#fff}
+    .modal-field textarea{min-height:100px;line-height:1.55}
+    .modal-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .modal-section-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--s500);margin:18px 0 8px;border-top:1px solid var(--s200);padding-top:14px}
+    .modal-gift-toggle{display:flex;align-items:center;gap:8px;margin-bottom:10px;cursor:pointer}
+    .modal-gift-toggle input{width:15px;height:15px;accent-color:var(--g600);cursor:pointer}
+    .modal-gift-toggle span{font-size:13px;color:var(--s700);font-weight:600}
+    #modal-gift-fields{display:none}
+    .modal-send{width:100%;padding:13px;margin-top:8px;background:var(--g700);color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+    .modal-send:hover{background:var(--g800)}
+    .modal-note{font-size:11px;color:var(--s400);text-align:center;margin-top:10px;line-height:1.5}
+
+    /* FOOTER */
+    .site-footer{text-align:center;padding:28px 16px 8px}
+    .footer-brand{font-size:20px;font-weight:900;color:rgba(255,255,255,.55);letter-spacing:-.5px;margin-bottom:4px}
+    .footer-brand span{color:#4ade80}
+    .footer-sub{font-size:12px;color:rgba(255,255,255,.3)}
+    .source-note{font-size:11px;color:var(--s400);text-align:center;margin-top:16px;line-height:1.5}
+
+    @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+    .animate-in{animation:fadeUp .35s ease forwards}
+
+    /* LANGUAGE SWITCHER */
+    .lang-bar{display:flex;gap:5px;justify-content:center;margin-bottom:18px;flex-wrap:wrap}
+    .lang-btn{padding:5px 13px;border-radius:20px;border:1.5px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:rgba(255,255,255,.65);font-size:12px;font-weight:700;font-family:inherit;cursor:pointer;transition:all .15s;letter-spacing:.3px}
+    .lang-btn.active{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.45);color:#fff}
+    .lang-btn:hover{background:rgba(255,255,255,.14);color:#fff}
+
+    /* CHAT WIDGET */
+    #chat-btn{position:fixed;bottom:24px;right:24px;z-index:900;width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#16a34a,#052e16);border:none;cursor:pointer;box-shadow:0 4px 20px rgba(22,163,74,.5);display:flex;align-items:center;justify-content:center;font-size:24px;transition:transform .2s,box-shadow .2s}
+    #chat-btn:hover{transform:scale(1.08);box-shadow:0 6px 28px rgba(22,163,74,.65)}
+    #chat-btn .chat-badge{position:absolute;top:-2px;right:-2px;width:18px;height:18px;background:#ef4444;border-radius:50%;border:2px solid #fff;font-size:10px;font-weight:800;color:#fff;display:flex;align-items:center;justify-content:center}
+    #chat-panel{position:fixed;bottom:92px;right:24px;z-index:901;width:340px;max-width:calc(100vw - 32px);background:#fff;border-radius:20px;box-shadow:0 24px 64px rgba(0,0,0,.22);display:none;flex-direction:column;overflow:hidden;animation:fadeUp .25s ease;max-height:520px}
+    #chat-panel.open{display:flex}
+    .chat-header{background:linear-gradient(135deg,#166534,#052e16);padding:14px 18px;display:flex;align-items:center;justify-content:space-between}
+    .chat-header-left{display:flex;align-items:center;gap:10px}
+    .chat-bot-avatar{width:32px;height:32px;border-radius:50%;object-fit:cover;border:1.5px solid rgba(255,255,255,.3)}
+    .chat-header-title{font-size:14px;font-weight:700;color:#fff}
+    .chat-header-sub{font-size:11px;color:rgba(255,255,255,.6);margin-top:1px}
+    .chat-close{background:rgba(255,255,255,.12);border:none;width:26px;height:26px;border-radius:50%;color:#fff;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+    .chat-suggestions{padding:10px 12px;background:#f8fafc;border-bottom:1px solid #e2e8f0;display:flex;flex-wrap:wrap;gap:5px}
+    .suggestion-chip{padding:4px 10px;border-radius:20px;border:1px solid #e2e8f0;background:#fff;font-size:11px;color:#475569;font-weight:600;font-family:inherit;cursor:pointer;transition:all .12s;white-space:nowrap}
+    .suggestion-chip:hover{background:#dcfce7;border-color:#16a34a;color:#15803d}
+    .chat-messages{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;min-height:180px}
+    .chat-msg{max-width:85%;padding:9px 12px;border-radius:12px;font-size:13px;line-height:1.5}
+    .chat-msg.bot{background:#f1f5f9;color:#334155;border-bottom-left-radius:4px;align-self:flex-start}
+    .chat-msg.user{background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;border-bottom-right-radius:4px;align-self:flex-end}
+    .chat-msg a{color:#16a34a;text-decoration:underline}
+    .chat-msg.bot a{color:#16a34a}
+    .chat-msg.user a{color:#fff}
+    .chat-input-row{display:flex;gap:8px;padding:10px 12px;border-top:1px solid #e2e8f0;background:#fff}
+    .chat-input{flex:1;padding:8px 12px;border:1.5px solid #e2e8f0;border-radius:20px;font-size:13px;font-family:inherit;outline:none;color:#1e293b}
+    .chat-input:focus{border-color:#16a34a}
+    .chat-send{background:#16a34a;border:none;width:34px;height:34px;border-radius:50%;cursor:pointer;color:#fff;font-size:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .15s}
+    .chat-send:hover{background:#15803d}
+    .typing-indicator{display:flex;gap:4px;padding:4px 0}
+    .typing-indicator span{width:6px;height:6px;border-radius:50%;background:#94a3b8;animation:typing .9s infinite ease-in-out}
+    .typing-indicator span:nth-child(2){animation-delay:.15s}
+    .typing-indicator span:nth-child(3){animation-delay:.3s}
+    @keyframes typing{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+
+  </style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-box">
+    <img class="login-logo" src="data:image/jpeg;base64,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33/RS3JPSrMWLYi2KWD4Zj49b5JwbAHu7a+44bt627q/sldN8vZbpYx4Hx9W0hxqKhoO4/pbw0fr7rNGPN1E7t4QiLX8q+6QdK4nCmxPGKFoomASRwysIM7+zi0/gt67k9rWV5tAA0gWA4WQi9DDhrirqF1axXwIiK1IREQEREBECIAWVhZQYREQERAgIiICIiB2REQERED1WHNa5pa4AgixB7rKINViWB01XAYmnQOzXAuaPluCPoQtC7JsccuqI1UJGwfBUX55Ja637lTNFXbFW3mDSv63CM30kbaimzNBNTx6gI66m0OG531N2/MbqGy4znqjbI1mAYa9ok3NMHMa886hYtJ9eyvF7GvaWPaHNOxBFwV85Kankh8GSCN0draC0W/JVW6ffptMITX9ud67qfmqkm+FqsO8KojBdYVsvA7kGT9D6LzwdUM2VMMc7cKrJAfvN+NI1OOwaAJNvqFf1XlnAqoOEuHRebclpLT+hXkgyTluItLaGR2gWAfUyuFrg8F1juAqvp839aPZb3c+Rsz5jk2gZcaHhuznxiTS25N7v1W/NeGTLGbsQxFlDLPJNPJcGKE7R9t73/Rtl1O7C8OdTCmdQUxgDtXheENN/W3BXop4IaeIRU8McMY4axoaB9AufRb82Ple8ubMn9F62smEuI4dVCLfV8U8R3I4tqDn2+TB23Vt4D0vwCheySoj8bTpIhZdsYcO5N9bj83W9lPECvx9Njp+0q44h+Y2MjjbGxoa1oAaBwAF+kRaExERAREQEREBERAREQERZQYTsiICIgQEREBERAREQETsiAiIgIiICIiAiIgIgQIAREQEREBERACIiAEREBERAREQECLKDCdkRAREQECBEAIiICIiAiIgIiICIiAiIgIiICIiAidkQEREBERAREQERAgIiIAREQECIEBFlYQEREBECICDhEHJQEREBECBAREQEQIgIiICIOFkIMIsrCAiBPVARECAiIgIiICLKwgIsrHdAREQFkLHZAg//9k=" alt="Earth Pulse Logo" />
+    <div class="login-title">Earth<span>Pulse</span></div>
+    <div class="login-sub">CO&#x2082; forest intelligence by 4Rmundo.<br>Sign in to access the platform.</div>
+    <div style="width:100%;margin-bottom:8px">
+      <input id="pw-input" type="password" placeholder="Enter access password"
+        style="width:100%;box-sizing:border-box;padding:13px 16px;border-radius:12px;border:1.5px solid rgba(255,255,255,.15);background:rgba(255,255,255,.08);color:#fff;font-size:15px;font-family:inherit;outline:none;transition:border .15s"
+        onkeydown="if(event.key==='Enter') doPasswordLogin()"
+        onfocus="this.style.borderColor='rgba(255,255,255,.4)'"
+        onblur="this.style.borderColor='rgba(255,255,255,.15)'" />
+    </div>
+    <div id="pw-error" style="color:#fca5a5;font-size:13px;margin-bottom:6px;display:none">Incorrect password. Please try again.</div>
+    <button class="login-btn login-btn-google" onclick="doPasswordLogin()" style="justify-content:center;gap:8px">
+      &#x1F511; Sign In
+    </button>
+    <div class="login-footer">Protected by Netlify Identity &middot; Your data is private</div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" style="display:none">
+<div class="container">
+
+  <div id="app-header">
+    <div class="app-header-left">
+      <div class="user-avatar" id="user-avatar">?</div>
+      <div><div class="user-name" id="user-name">&#x2014;</div></div>
+    </div>
+    <button class="logout-btn" onclick="doLogout()">Sign out</button>
+  </div>
+
+  <div class="header">
+    <img class="header-logo" src="data:image/jpeg;base64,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33/RS3JPSrMWLYi2KWD4Zj49b5JwbAHu7a+44bt627q/sldN8vZbpYx4Hx9W0hxqKhoO4/pbw0fr7rNGPN1E7t4QiLX8q+6QdK4nCmxPGKFoomASRwysIM7+zi0/gt67k9rWV5tAA0gWA4WQi9DDhrirqF1axXwIiK1IREQEREBECIAWVhZQYREQERAgIiICIiB2REQERED1WHNa5pa4AgixB7rKINViWB01XAYmnQOzXAuaPluCPoQtC7JsccuqI1UJGwfBUX55Ja637lTNFXbFW3mDSv63CM30kbaimzNBNTx6gI66m0OG531N2/MbqGy4znqjbI1mAYa9ok3NMHMa886hYtJ9eyvF7GvaWPaHNOxBFwV85Kankh8GSCN0draC0W/JVW6ffptMITX9ud67qfmqkm+FqsO8KojBdYVsvA7kGT9D6LzwdUM2VMMc7cKrJAfvN+NI1OOwaAJNvqFf1XlnAqoOEuHRebclpLT+hXkgyTluItLaGR2gWAfUyuFrg8F1juAqvp839aPZb3c+Rsz5jk2gZcaHhuznxiTS25N7v1W/NeGTLGbsQxFlDLPJNPJcGKE7R9t73/Rtl1O7C8OdTCmdQUxgDtXheENN/W3BXop4IaeIRU8McMY4axoaB9AufRb82Ple8ubMn9F62smEuI4dVCLfV8U8R3I4tqDn2+TB23Vt4D0vwCheySoj8bTpIhZdsYcO5N9bj83W9lPECvx9Njp+0q44h+Y2MjjbGxoa1oAaBwAF+kRaExERAREQEREBERAREQERZQYTsiICIgQEREBERAREQETsiAiIgIiICIiAiIgIgQIAREQEREBERACIiAEREBERAREQECLKDCdkRAREQECBEAIiICIiAiIgIiICIiAiIgIiICIiAidkQEREBERAREQERAgIiIAREQECIEBFlYQEREBECICDhEHJQEREBECBAREQEQIgIiICIOFkIMIsrCAiBPVARECAiIgIiICLKwgIsrHdAREQFkLHZAg//9k=" alt="Earth Pulse" />
+    <h1>Earth Pulse</h1>
+    <p>Estimate carbon sequestration &#x2014; then compensate your emissions</p>
+  </div>
+
+  <!-- LANGUAGE SWITCHER -->
+<!-- LANGUAGE SWITCHER -->
+  <div class="lang-bar">
+    <button class="lang-btn active" id="lang-en" onclick="setLang('en')">&#x1F1EC;&#x1F1E7; EN</button>
+    <button class="lang-btn" id="lang-de" onclick="setLang('de')">&#x1F1E9;&#x1F1EA; DE</button>
+    <button class="lang-btn" id="lang-pt" onclick="setLang('pt')">&#x1F1F5;&#x1F1F9; PT</button>
+    <button class="lang-btn" id="lang-es" onclick="setLang('es')">&#x1F1EA;&#x1F1F8; ES</button>
+  </div>
+
+  <!-- B2B / B2C TOGGLE -->
+  <div class="mode-toggle">
+    <button class="mode-btn active" id="btn-b2b" onclick="setMode('b2b')">&#x1F3E2; Unternehmen (B2B)</button>
+    <button class="mode-btn" id="btn-b2c" onclick="setMode('b2c')">&#x1F464; Privatperson (B2C)</button>
+  </div>
+
+  <!-- CARD 1: Calculator -->
+  <div class="card">
+    <div class="section-label" id="calc-label">Forest Parameters</div>
+    <div class="field">
+      <label for="country">EU Country / Region</label>
+      <select id="country" onchange="onCountryChange()">
+        <option value="">&#x2014; Select a country &#x2014;</option>
+        <option value="AT">&#x1F1E6;&#x1F1F9; Austria</option><option value="BE">&#x1F1E7;&#x1F1EA; Belgium</option><option value="BG">&#x1F1E7;&#x1F1EC; Bulgaria</option><option value="HR">&#x1F1ED;&#x1F1F7; Croatia</option><option value="CY">&#x1F1E8;&#x1F1FE; Cyprus</option><option value="CZ">&#x1F1E8;&#x1F1FF; Czech Republic</option><option value="DK">&#x1F1E9;&#x1F1F0; Denmark</option><option value="EE">&#x1F1EA;&#x1F1EA; Estonia</option><option value="FI">&#x1F1EB;&#x1F1EE; Finland</option><option value="FR">&#x1F1EB;&#x1F1F7; France</option><option value="DE">&#x1F1E9;&#x1F1EA; Germany</option><option value="GR">&#x1F1EC;&#x1F1F7; Greece</option><option value="HU">&#x1F1ED;&#x1F1FA; Hungary</option><option value="IE">&#x1F1EE;&#x1F1EA; Ireland</option><option value="IT">&#x1F1EE;&#x1F1F9; Italy</option><option value="LV">&#x1F1F1;&#x1F1FB; Latvia</option><option value="LT">&#x1F1F1;&#x1F1F9; Lithuania</option><option value="LU">&#x1F1F1;&#x1F1FA; Luxembourg</option><option value="MT">&#x1F1F2;&#x1F1F9; Malta</option><option value="NL">&#x1F1F3;&#x1F1F1; Netherlands</option><option value="PL">&#x1F1F5;&#x1F1F1; Poland</option><option value="PT">&#x1F1F5;&#x1F1F9; Portugal</option><option value="RO">&#x1F1F7;&#x1F1F4; Romania</option><option value="SK">&#x1F1F8;&#x1F1F0; Slovakia</option><option value="SI">&#x1F1F8;&#x1F1EE; Slovenia</option><option value="ES">&#x1F1EA;&#x1F1F8; Spain</option><option value="SE">&#x1F1F8;&#x1F1EA; Sweden</option>
+      </select>
+    </div>
+    <div class="field b2b-only" id="forest-type-field" style="display:none">
+      <label for="forestType">Forest Type</label>
+      <select id="forestType" onchange="calculate()">
+        <option value="boreal">Boreal (coniferous, slow-growing)</option>
+        <option value="temperate">Temperate broadleaf (deciduous)</option>
+        <option value="mixed">Temperate mixed (conifer + broadleaf)</option>
+        <option value="atlantic">Atlantic (high-rainfall, fast-growing)</option>
+        <option value="mediterranean">Mediterranean (drought-adapted)</option>
+      </select>
+      <div id="type-badge" class="forest-type-badge"></div>
+    </div>
+    <div class="field" id="area-field" style="display:none">
+      <label for="hectares" id="area-label">Forest Area</label>
+      <div class="input-group">
+        <input type="number" id="hectares" min="0.1" step="any" placeholder="e.g. 500" oninput="calculate()" />
+        <div class="input-suffix" id="area-unit">hectares</div>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="section-label" id="result-label">Annual CO&#x2082; Sequestration</div>
+    <div class="result-card">
+      <div class="result-empty" id="result-empty"><span class="icon">&#x1F333;</span>Select a country and enter area to see the result</div>
+      <div class="result-main" id="result-main">
+        <div class="result-headline" id="result-headline">This forest sequesters approximately</div>
+        <div class="result-big" id="result-number">&#x2014;<span> t CO&#x2082;/yr</span></div>
+        <div class="result-sub" id="result-rate">&#x2013;</div>
+        <div class="stats-grid b2b-only">
+          <div class="stat-box"><div class="stat-label">Over 10 years</div><div class="stat-value" id="stat-10yr">&#x2014;</div><div class="stat-unit">tonnes CO&#x2082;</div></div>
+          <div class="stat-box"><div class="stat-label">Per hectare / year</div><div class="stat-value" id="stat-rate">&#x2014;</div><div class="stat-unit">t CO&#x2082; / ha</div></div>
+        </div>
+        <div class="equiv-title">That&#x2019;s equivalent to&#x2026;</div>
+        <div class="equiv-list">
+          <div class="equiv-item"><span class="icon">&#x1F697;</span><div class="text"><strong id="eq-cars">&#x2014;</strong> average EU cars off the road for a year</div></div>
+          <div class="equiv-item"><span class="icon">&#x2708;&#xFE0F;</span><div class="text"><strong id="eq-flights">&#x2014;</strong> transatlantic round-trip flights (economy)</div></div>
+          <div class="equiv-item"><span class="icon">&#x1F3E0;</span><div class="text"><strong id="eq-homes">&#x2014;</strong> EU households&#x2019; annual energy CO&#x2082;</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- THREE COMPENSATION PATHS -->
+    <div id="compensate-section">
+      <div class="comp-header">
+        <h3>&#x1F331; Choose your compensation path</h3>
+        <p>All paths go directly through 4Rmundo&#x2019;s private programme</p>
+      </div>
+      <div class="path-tabs">
+        <button class="path-tab active" onclick="switchPath('abo')">&#x1F4C5; Subscription</button>
+        <button class="path-tab" onclick="switchPath('random')">&#x1F333; Random Trees</button>
+        <button class="path-tab" onclick="switchPath('individual')">&#x1F5FA;&#xFE0F; Individual</button>
+      </div>
+
+      <!-- PATH 1: ABO -->
+      <div class="path-panel visible" id="path-abo">
+        <div class="path-title">&#x1F4C5; Annual Subscription</div>
+        <div class="path-desc">Automatically stay CO&#x2082;-neutral year after year. 4Rmundo manages the forest areas and sends you annual impact reports.</div>
+        <div class="path-price"><span class="amount" id="abo-price">&#x2014;</span><span class="label">EUR / year (est.)</span></div>
+        <div class="path-features">
+          <div class="path-feature"><div class="dot"></div>Automatic annual renewal &#x2014; always CO&#x2082;-neutral</div>
+          <div class="path-feature"><div class="dot"></div>Annual impact report with satellite imagery</div>
+          <div class="path-feature"><div class="dot"></div>B2B invoice available for tax purposes</div>
+        </div>
+        <button class="path-cta-btn" onclick="openContact('abo')">&#x2709; Contact 4Rmundo &#x2014; start subscription</button>
+      </div>
+
+      <!-- PATH 2: RANDOM TREES -->
+      <div class="path-panel" id="path-random">
+        <div class="path-title">&#x1F333; Random Trees</div>
+        <div class="path-desc">Enter a budget and 4Rmundo automatically allocates trees and areas. You receive a personalized factsheet about your trees.</div>
+        <div class="random-input-wrap">
+          <input type="number" id="random-amount" min="10" step="10" placeholder="100" oninput="calcRandom()" />
+          <span class="euro-label">EUR</span>
+        </div>
+        <div class="random-result" id="random-result">Enter a budget to see how many trees you can fund.</div>
+        <div class="path-features">
+          <div class="path-feature"><div class="dot"></div>System automatically selects best-fit areas</div>
+          <div class="path-feature"><div class="dot"></div>Personalized factsheet per tree species</div>
+          <div class="path-feature"><div class="dot"></div>Optional: name your trees</div>
+        </div>
+        <button class="path-cta-btn" onclick="openContact('random')">&#x2709; Contact 4Rmundo &#x2014; fund trees</button>
+      </div>
+
+      <!-- PATH 3: INDIVIDUAL -->
+      <div class="path-panel" id="path-individual">
+        <div class="path-title">&#x1F5FA;&#xFE0F; Individual Selection</div>
+        <div class="path-desc">Choose your country, tree species, and area yourself. Perfect as a gift &#x2014; give someone a piece of forest.</div>
+        <div class="individual-fields">
+          <div class="indiv-row">
+            <div class="indiv-field">
+              <label>Country</label>
+              <select id="indiv-country">
+                <option value="">Auto-select</option>
+                <option value="Germany">Germany</option><option value="Portugal">Portugal</option><option value="Romania">Romania</option><option value="France">France</option><option value="Spain">Spain</option><option value="Finland">Finland</option><option value="Croatia">Croatia</option><option value="Denmark">Denmark</option>
+              </select>
+            </div>
+            <div class="indiv-field">
+              <label>Tree Species</label>
+              <select id="indiv-species">
+                <option value="">Auto-select</option>
+                <option value="Oak">Oak (Quercus)</option><option value="Beech">Beech (Fagus)</option><option value="Pine">Pine (Pinus)</option><option value="Spruce">Spruce (Picea)</option><option value="Cork Oak">Cork Oak</option><option value="Birch">Birch (Betula)</option><option value="Alder">Alder (Alnus)</option>
+              </select>
+            </div>
+          </div>
+          <div class="indiv-field">
+            <label>Name your tree (optional)</label>
+            <input type="text" id="indiv-treename" placeholder='e.g. "Thomas" or "For Maria"' />
+          </div>
+          <label class="gift-toggle">
+            <input type="checkbox" id="gift-check" onchange="toggleGiftFields()" />
+            <span>&#x1F381; This is a gift for someone else</span>
+          </label>
+          <div id="gift-fields" class="indiv-row">
+            <div class="indiv-field">
+              <label>Recipient name</label>
+              <input type="text" id="gift-name" placeholder="e.g. Anna" />
+            </div>
+            <div class="indiv-field">
+              <label>Occasion</label>
+              <input type="text" id="gift-occasion" placeholder="e.g. Birthday" />
+            </div>
+          </div>
+        </div>
+        <button class="path-cta-btn" onclick="openContact('individual')">&#x2709; Contact 4Rmundo &#x2014; select my area</button>
+      </div>
+    </div>
+
+    <div class="source-note">Sequestration rates based on EEA and IPCC EFDB data for European forest zones.<br>Figures are estimates &#x2014; actual values vary by species mix, age, and management.</div>
+  </div>
+
+  <!-- AD-HOC COMPENSATION -->
+  <div class="card" id="adhoc-section">
+    <div class="section-label">&#x26A1; Quick Compensation &#x2014; Ad-hoc</div>
+    <p style="font-size:13px;color:var(--s600);margin-bottom:16px">Compensate a single action right now &#x2014; no subscription needed.</p>
+    <div class="adhoc-inner">
+      <div class="section-label" style="margin-bottom:8px">Common actions</div>
+      <div class="adhoc-presets">
+        <button class="preset-btn" onclick="selectPreset(this, 0.4, 'Flight Berlin → Lisbon')">&#x2708; Berlin&#x2192;Lisbon</button>
+        <button class="preset-btn" onclick="selectPreset(this, 1.8, 'Flight Berlin → New York')">&#x2708; Berlin&#x2192;New York</button>
+        <button class="preset-btn" onclick="selectPreset(this, 2.6, 'Flight Europe → Brazil')">&#x2708; Europe&#x2192;Brazil</button>
+        <button class="preset-btn" onclick="selectPreset(this, 0.12, 'Car trip 500 km')">&#x1F697; Car 500 km</button>
+        <button class="preset-btn" onclick="selectPreset(this, 1.5, 'Annual car emissions (avg)')">&#x1F697; Annual car</button>
+        <button class="preset-btn" onclick="selectPreset(this, 0.21, 'Short-haul flight (avg)')">&#x2708; Short-haul</button>
+      </div>
+      <div class="section-label" style="margin-bottom:8px">Or enter CO&#x2082; directly</div>
+      <div class="adhoc-custom">
+        <input type="number" id="adhoc-co2" min="0.01" step="0.1" placeholder="e.g. 0.8" oninput="calcAdhoc()" />
+        <div class="input-suffix">t CO&#x2082;</div>
+      </div>
+      <div class="adhoc-result" id="adhoc-result">Select an action or enter the CO&#x2082; amount to see the estimated cost.</div>
+      <button class="path-cta-btn" onclick="openContact('adhoc')">&#x2709; Compensate this now via 4Rmundo</button>
+    </div>
+  </div>
+
+  <!-- MAP -->
+  <div class="card" id="map-section">
+    <div class="map-header">
+      <div class="map-header-text"><h3>&#x1F6F0;&#xFE0F; Where your CO&#x2082; offset goes</h3><p>4Rmundo-curated sites &#x2014; scroll to zoom, click a pin</p></div>
+      <div style="display:flex;gap:6px">
+        <button onclick="setLayer('satellite')" id="btn-sat" style="font-size:11px;font-weight:700;padding:5px 10px;border-radius:6px;border:1.5px solid #16a34a;background:#16a34a;color:#fff;cursor:pointer">&#x1F6F0; Satellite</button>
+        <button onclick="setLayer('street')" id="btn-street" style="font-size:11px;font-weight:700;padding:5px 10px;border-radius:6px;border:1.5px solid #cbd5e1;background:#f1f5f9;color:#475569;cursor:pointer">&#x1F5FA; Street</button>
+      </div>
+    </div>
+    <div id="project-map"></div>
+    <div class="map-legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#16a34a"></div>Reforestation</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#0369a1"></div>Rewilding</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#b45309"></div>Conservation</div>
+      <div class="legend-item" style="color:#94a3b8;font-size:11px;margin-left:auto">Scroll to zoom &middot; Click pins</div>
+    </div>
+  </div>
+
+  <!-- TRACKER -->
+  <div class="card" id="tracker-section">
+    <div class="section-label">Your Impact Tracker</div>
+    <div class="tracker-inner">
+      <div class="tracker-top"><h3>&#x1F333; Your CO&#x2082; offset history</h3><button class="tracker-reset" onclick="resetTracker()">Reset</button></div>
+      <div class="tracker-stats">
+        <div class="tracker-stat"><div class="val" id="trk-total">0</div><div class="lbl">Tonnes CO&#x2082;<br>offset total</div></div>
+        <div class="tracker-stat"><div class="val" id="trk-actions">0</div><div class="lbl">Offset<br>actions logged</div></div>
+        <div class="tracker-stat"><div class="val" id="trk-trees">0</div><div class="lbl">Equivalent<br>trees planted*</div></div>
+      </div>
+      <div class="progress-bar-wrap"><div class="progress-bar-fill" id="trk-bar" style="width:2%"></div></div>
+      <div class="progress-label"><span>0 t</span><span id="trk-goal-label">Goal: offset annual CO&#x2082;</span><span id="trk-goal-val">&#x2013;</span></div>
+      <button class="log-offset-btn" id="log-btn" onclick="logOffset()">&#x2713; Log this offset</button>
+    </div>
+    <div class="source-note">*1 tree absorbs ~22 kg CO&#x2082;/yr over a 20-year average (EEA estimate).</div>
+  </div>
+
+</div><!-- /container -->
+
+<!-- CONTACT MODAL -->
+<div class="modal-overlay" id="contact-modal" onclick="closeOnOverlay(event)">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-titles"><div class="modal-title">&#x1F331; Express your interest</div><div class="modal-subtitle">Your message goes to helge.rueter@4rmundo.com</div></div>
+      <button class="modal-close" onclick="closeContact()">&#x2715;</button>
+    </div>
+    <div class="modal-row">
+      <div class="modal-field"><label>Your Name</label><input type="text" id="m-name" placeholder="Jane Doe" /></div>
+      <div class="modal-field"><label>Organisation</label><input type="text" id="m-org" placeholder="Company / NGO" /></div>
+    </div>
+    <div class="modal-row">
+      <div class="modal-field"><label>Your Email</label><input type="email" id="m-email" placeholder="you@company.com" /></div>
+      <div class="modal-field"><label>Country</label><input type="text" id="m-country" placeholder="e.g. Portugal" /></div>
+    </div>
+    <div class="modal-field"><label>Compensation type</label>
+      <select id="m-type">
+        <option value="subscription">Annual Subscription</option>
+        <option value="random">Random Trees</option>
+        <option value="individual">Individual Selection</option>
+        <option value="adhoc">Ad-hoc / Single action</option>
+      </select>
+    </div>
+    <div class="modal-field"><label>CO&#x2082; to offset (tonnes/year)</label><input type="text" id="m-co2" placeholder="e.g. 450 t CO&#x2082;/yr" /></div>
+    <div class="modal-field"><label>Tree / area name (optional)</label><input type="text" id="m-treename" placeholder='e.g. name a tree "Thomas"' /></div>
+
+    <div class="modal-section-title">&#x1F381; Gift option</div>
+    <label class="modal-gift-toggle">
+      <input type="checkbox" id="modal-gift-check" onchange="toggleModalGift()" />
+      <span>This offset is a gift for someone else</span>
+    </label>
+    <div id="modal-gift-fields" class="modal-row">
+      <div class="modal-field"><label>Recipient name</label><input type="text" id="m-gift-name" placeholder="e.g. Anna" /></div>
+      <div class="modal-field"><label>Occasion</label><input type="text" id="m-gift-occasion" placeholder="e.g. Birthday" /></div>
+    </div>
+
+    <div class="modal-field"><label>Message</label><textarea id="m-message"></textarea></div>
+    <button class="modal-send" onclick="sendContact()"><span>&#x2709;</span> Open email to 4Rmundo</button>
+    <div class="modal-note">Opens your email client with a pre-filled message.<br>Nothing is stored &#x2014; your data stays private.</div>
+  </div>
+</div>
+
+<!-- CHAT WIDGET -->
+<button id="chat-btn" onclick="toggleChat()" title="Ask Earth Pulse">
+  &#x1F4AC;
+  <span class="chat-badge" id="chat-badge" style="display:none">1</span>
+</button>
+<div id="chat-panel">
+  <div class="chat-header">
+    <div class="chat-header-left">
+      <img class="chat-bot-avatar" src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQIAJQAlAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAEsASwDASIAAhEBAxEB/8QAHQABAAIDAQEBAQAAAAAAAAAAAAYHAQUIBAMCCf/EAEEQAAEDAgUCBAMGAwYGAgMAAAEAAgMEEQUGEiExB0ETIlFhFHGBCDJCkaGxFSNSFjNicsHwFySCktHhQ1Njs/H/xAAaAQEAAwEBAQAAAAAAAAAAAAAAAgMEAQUG/8QALREBAAICAQMCBgEDBQAAAAAAAAECAxEhBBIxMlEFExQiQWGBUnGRIyQzQkP/2gAMAwEAAhEDEQA/AOyUREBERAREQERAgIiICIiAiIgIiIAREQZWECICIgQEREBERAREQEREBERAREQERAgLIWFlBhAiICIiAgREBERACIiAiIEBERAREQEREBERAREQEREBAiICIiAiIgBECICdkRAQIiAFlYWUGEREBERACIiAiIgIiICIiAiIgIiCxQEXinxSip53xVFTBCGAXc+Zg3Pa173+i19fmfCqeAz/AMSoxHcgeYucT/l2NlGb1jzI3qKsavqvhDJXCOtqSxjy1+nCHm1udzJZZj6qUplErjMKMjZ8mGSBx/7XkKj6vF7ubWanZQyi6mZTqJIo/wCLwNLxcmSORn5XaR+q30GZMvzzMhhxvDnyyfcaKll3fLfdWVzY7+m0OtqiIrQREQEREBERAREQEREBE7IgLKwsoMIiICIiAiIgIEQICIiAiLyYniVBhdP8RiFXDTRk6QZHW1Hmw9TtwEmdD1rR5szPhuXKYS4hU01OHg+G+omEbHO/pHLifZrSqg6n9cnQVFXg+UJoJJLACt0XLBbzaGnYm/4iLD0KguR8o5q6qYtLV4pV10NILGbEqhjjr3+5G7YE+zfKP0WLJ1fPZijcoTf8Q32b+t9TVzz09JUTRQxu0lrGmASDfcG5eR8y2/8ASF8MqZg6iZ9mfQZemcKGANZLIZjHC0Cwtdt9R9r/ADCt3J3R7I2XKJ8X8KZis8tvFqMQAme63AAtpA27D53U9poIaaFsNPDHDEwWaxjQ1o+QGyhXpclp3kt/gis/lSlD0szbJX+FX11E2hZINQiqHNbI3a50ht77nc2U3PSvKPjQPZBVxiI6iyOpc1sp33fbnlThFfTo8Vfxv+6URpFW9PsrBziKOoDS7UWNrJQ0/QO4Xwn6aZSkdqZR1EJ//HVP/wBSVMUU/p8X9Mf4dVni3RrAqxpEGJV8JPGsMk0+wNgQPqoji3Q3FaVjn4PilHWDcmOoaYyfT+oX/JX0ipv0GC/mrmoc/wCBVnUTIEHhVmDSyYfA3U8ucXMAvwHNJFvme6muD9YcFn8NuJUVVQuktazfEFvXbcj5C/srLIBB9FGcdyPgWJxymOlZRVD3axNAxoIf2dpItf6X91VHS58Mf6N+PaTWm+w6tpMQpGVdDUR1EEgu17HXBXoVYf2axLJMz8Vw+vmNIRqqvCZ/L9LuivwPVv5Kc5fxd1fRxyyMY4P2E0Ltcbj+4PzWjFnm09t41LrbIiLSCBEQEREAIiICIiAiLKDCIiAiIgIiICIiAiKN9Qc34flDAZsRqyJZWt/lwg2Lydh+v++VyZisbk3pnPeb8NynhonrZWCeZr/h2PuGuc0X3cAbDcep9AVyNnrN+Ys3ZmLY56yvq5fJBTRt2DTuQ1nDW7X3J2FyeSvxmLM+Y8346KRjpMRrKiYujZfyQudwBfvYewDQSbALozop0qpsnU762tlircSqY7T1Fg4SAjgEjaMdh+K1z2a3zpm3VW1HpU7m8oz0d6F/wtsGMZukpa+rmtK+k3kjj503dsHu3vfcC1mj8SvOgpKahpIqSjgjgp4WhkcbBZrR6AL7It2PFXHGqwtiIgTgG5UezbmvD8Cwx1R40U87iWxRB97kGxJtwB/6VF4/1JzJmCZ2FUNW2KSoB1tjk0AC/wB0W34Nz3tyeyy9R1+LBPbPMuTaIdC0GMUNfVy09DK2o8F2mWRh8jXf0g/iPFwOL7rYKF9L6Oejw8Q1Gl0jGaHOsGgHa4a0bAcX9SCVNFf02ScmPulIREV4IvlVVFPSU76iqnjghjF3ySODWtHuTsFGJOomVWymNtdJIA3V4jYHaLb76iLdlyZiPJtLEUQououXql7wTVQNbw6WMAO+W9/zC3GFZjwrEtXws5dp+8dOw55I44PNki0T4c225AIste7CoYqv4uhPws342sFo5bcB7e/z5XvY5r2BzHBzSLgg3BWUmsS68sM2hmgx6HRtJfGBc/NvqF6WPa9gew3a4XBXxrKfx2AtcWSs3jePwn/x7LXU1e8STAsPxEJHxUFyTa2z2eoP68cjfm9cSNwiw0hwDmkEHghZUgREQEREBERACBEQECIgIiICIiAiLEj2Rxukkc1jGglznGwAHJJQa7MeN0GA4a+ur5dEY2AAJJ2ueOwAuT2AuuOus3UKuzzm+SKkIipqYH4FjjtGy+73epPP6dipX9oTPrsVxc4bFMYaQMvKS7Toj+8xns51hI7v/dt5BUY6H9P63OWND4oPbRmTXVytt5IxY+GLg22sPm72K87Nktlnsr4UWtNp1CyPsz9OYJqY5hxCOo+FDx8O15Gmp5Li7uRq0k72NrG4BC6LXww+jpcPoYaGigZBTQMEcUTBZrGgWAC+624scY66W1r2xoVVdW+oQpqT+D4BO74qWR0c07QLMA20t93evoL91uOt2bY8t5Tlgp59OJVto6dg50387r9gBf8ANcuVuJT4riDvGfs4hv3vqbW4tx9V5vxHrJxx8unn8q8mTXEJTmzF5JYGxyeJ48gHktZoaRYD9Owsvb00wuaXFGVosHtdeGNjgGsaB95x7kmxt8lEsSpa2pa2qjle6QuYXuLjsLaRv9QFYfS6F9BSR0vhtbLO8m7n6nFlzuf2Xz1ebRMuYvutytXIUU9LWhks0kr/ACuOp19XLT9bEH6KfqBPeyka6UOIvYFw/T9VNsOqYqyijqIXamvaDdfT/D7RFZp7L33WHuLWFwa51uzeSsovQGixbLlPjUhdjL31kDSTHRueWwAg+VxA3cfnf2svI7J9FUkmohp6YNZohZRs0BnNySd3H8uFKEC52w5pXWKdKcNrIXg4jVte61gzSGgAW7gm/wBbFQvNWU8UyniDKrB5K+YvbfWxjvKG87tNybegJ232CvkLDmtc0tc0OHoQoTjrLnbCmsp9Tayhl/huORN1FrjFIIiNLhzrDRc9r2FxfhytbAMXpcZoGVVM7loLmEglt+OOQex7qCZyyRR009Zi8VVM2OdzA2BwL2tkcQ3734Wk237E/K2l6XY1VUGMnCcSdMycyGOJj2Dbcktv2a4i9uzvmbwra1Z1ZyJmJ1K5VrMfw2Wsijno3sirYDeJ7uHDuw97H9DZbNpuLorpjcaTRrB8yMfLFTVTGxnUYZHXFmyXsL+lzsfe39QUlUD6jUEVFUw4oxwihqH+FUgMP3rHS4kcXA0n1Nu6kmUMSOI4Owyv1zxeR7rgl3o427nv7gqrHeYtNLDcIiK4EREBERAWVhZQYREQEREBERAUH62Y+zAsjVkshIbIwtdZ2nWNrRg+riQ3/KXHspx2XJ32o85y4xilBhdN/cxjxacNNw4vvoc4A/0jVb0c1UdRftpP7QvbUKlpPj8wZrbT0zHVdQ+YMBdcmpqJHdz6ajc/L0C7q6e5VoMn5YpMHomtLo42+PN3mk5c4/Mkn6rnD7LWUjPm6OsqKMVdDRQu1yENcwTvby75Am3u72XWCq6SkamyOKONiXABJNgi1Wca+DDMq4nXVL9EUVM8k7/0kAbb7nb6rXM6ja1yn1kzXJmPqHiD3xCnhw93gRM8QP16HHzem9gfZReaKGSmdVE6AAXj0dcW39OVFqGvlkxaodUiR1VMXGMBpPBuLD0t+yl8TJafDHRmJwexugtd+IW3F+Lr5fqIm1+6fMvOmZmdtxhEni5YbLUPc6aOuFNHt5S0RmT17Fw/RTjL1XFTRQNgdGJC0NkmHLRbn3N+wVdUw8DImXThlFNJ8dV1slQ8m7WPb4bLX7CzQd78GykmCSNpJIGx+I8PJvcaiTfcrH1EfLvH8NGO3bK8MJkZUUDZGE6TckPNzuSVsunmITPqauheGthYSYhYXFnEG6r3CsVmqaeKjp3tD7l+lrvMO2/t7qcZeZDFjVNJe0uu2lotuQb3v/vden0mbeSsw0p4iBRfqPmX+z+ERsgs6vrHGOmaeNhdzjuNgLC/qQvoZmIjcm9PPnDqHguXK34ScSTyNBMhjtpYd7Nv3cfQcXuSNr1RiXWjMlTiMTKVlPQwO1uDYqXxS5t/KPEe62r1s3b3UVwzL1TmrNIpXE1LQ8aWEHSyzgC8+u52HB5PcroLA+nGV8LdSzmiNXU0p1MmncT5+NWkeUH6bLNFsmSft4hX91kHy11OxKDCKqStFXXSxG4fUsY0c9tLWix+ZsrPyrj8OO0r3tgfTzx6fEicbgXGxDhsRsfQi24C8UmR8t/G1GIQUAiq54yxz2yv078Es1abj1soFhWMuwTGcRo6OcvfTvcyUxi4L4/MYy07i4FvXzbdl2Jvjn7p3Dsbjyt+ohjnp5IJmB8cjS1zT3B5VG9VKaShx+KpqHto3OkLfiA46/DBDRLfbf7rjba91eNJOyppYqiK/hysa9vyIuFTX2kqeP8A5OT4xniPjuaZ9xqa12lzgePxsuPZWZuabLeFnZKrBWYDTymr+JeWAOdcHdoANiORcX+q3fZVr0SmdNhNNoYY4o4OLbNLju0ehuLqylLHO67SrzD4YhSx1lDNSS30TMLHEci/dVhgOISZYzQaWukEUYJhnFjZzbgCQG1yBcfqrWVd9UMKLMQixWKxEjAyVpvtpOzvTggKnqImIi8eYFiNILbtIIIuCO6BR7p3XGsyvTskfqlprwvOq52+7+llIVfS3dWJdAiIpAiIgIiyEGEREBECICIgQafOk74Ms1nhSeG+VghEl7aA86S//pBLvouGsVqH5j6jz1UUXhwCcmBh+6xh8rf+2MAfQrrjr7i4wvItfIJTG4Usmkg2Op9oR/8AscfouRsgwR1VdB/NdCasui8U3JGo6SQBubMLj9F5/VTu2lGWedOqvs25aGEZQkxaSNjH4o4SxAG5bFyL+5vuP8IVqLwZcwynwXAaHCaVobDSQMhaALfdFr/U7/Ve9bcde2sQurGo0BRDrNHVSdMsbbSX8QU5cfdoN3X9tIKl68eOYdBi2E1OHVTdUM7NDha6Xr3VmCY3Gn886Iacbry6znPYPBs+1iPRSWDEHyGaKoia2oiHk1EgONgbjffbb6rW4lQ/wnNFRBLM2N8Mzo2kDykgm3PY7/mvVNGMTpY2vhe2qLidJeLNG1iPc2477L56/Pl58JwJXTZAy07D6V4idX1bBoN2vdIWHb3vqF/Y9l6MOkdDAwB8Mz92642adQufr9VrenctdF04zHhL5Qa3Bqts8DXWZ4bHt3O/FhrK1+C4jIXxxOjkcxsukeGdmckblYuqpO+Fu9aWXlF7ydTHGIOtrAsARcjSf3+qtWjpxFU008RL5XOZ5iOL8W+m6q/IngQYfBDIW1Mzrgk/5rk/Mq18rFtZWwsY9zmstJt2A4ur/h9d8NNJ4TdU514bVYrVjDKMNgqIYD4c99LgHWc4g+wB2tzZXEql63QkY3hk72/yWtOp19Ibc6SSe+xOy+ly+l23h4vsx1FLV4XU1EUmuV7Tc6LeVry0G+/Juf1Uj+0FmfFsrZCFXg83w1TVVcdMagDU+Jrg4ucwWILrNsL8cqJ9AcXosNwf+F0EQnMFWaaYNHnb5vM919ydw4j2Kt3NGC0uYMArMHrNoqmMs1hoLo3dntvtcHcKOPnHqPLlea6QLpVm/Bv7JMxbFM8NqjLEPHgr5miWCZt9TWi+ogi1hve1xyq9xOubV50xPE8Kop5hWVZlLiLbkNY0tHrpbxz5ltZeh2MUWN68JrKCSnDBpqZT4UmrcG7A11j7g7+im/TnpmMvzsrsWrmV1VG7XHHG1wjjfv5iXEucd+9h7cWqmuS+qzGkdWnhPcJgNLhdLTFoaYYWMsO1mgKmPtM/87VYXRwUMz6ilHjfEt3ZpdqBhI76tIO2+w9r3RiNdS4fSmorJ2wxBzW6nd3E2AA7kk8LnrqLija7OVTVSTVExZH4tO2QWDI2yCzLDuTbbt34IVuedU0lfxpYfSUMpnR0NO3wYy0yuY29tRG97qylT/RE1Bx19IJnSx0lEDK8ssAXEaWX7/i/IK4F3BO6O08C1WaaRlVhT2vDSAdLrj8Lrtd+jr/RbVfKti8einhsDrjc3fjcFW2jcaSVp0lxCWmxmfCpyAJWEab8SMJv+mr8laAVN1zfgM/yyCQx6ZY6rS24DRKL7kdrlw91buHVLauggqm7Nmia8D0uLrN0s6iaT+HIfdERanRERAREQEREBFlYQECIg56+1jWy/wANlpY76ppqena3SSHaGSyED1N3x/oqz+z9g9HW9UsDpa9gmigidIYHCw12s0n5EevZTX7X1TJFPQxROufi55Tc20kRQNFv991rPs5Yb4fU/DZnsJvBI7zA+Uta8XBt6/75XmX5z/yzW9bq8IERem0iIiDmL7UvT99PiMmY8Kw2d9NVDVVuYNUcT9mh2w8lzzfa5HuBQ9NV1FLrNTFPMxpIldceI02255b6/Wy/ohWU0VXSTUswvHMwsePUEWK5m6kdAMwnGpcQyvJRS0eoPbFq0SN7khpu3twOew7LzOp6aYnurG4llyYpie6EB6aZiaMZbg1ZWiTB8QpnU7/EeC5r7ENaHHexBIDeL2sFHYoZ8Hxueglefio6p7HAusTpJ83sNNivPj2WsXwGQYhi9FPTtiqG+FUCItY6Vpva/Gq43HKnFYz+3GG4XmDDYHz17W/D1lOxvmY+19XuL33Ha3ovMzV+3lX5j+ycZBp44HRva4y6wCbP3BI9O23+qvTJNBHFSvrjTmOaUltyLami24HpcfooD0f6cYnhobWZggjgtZzIdeuS/wDitsB7bn5K4AABYCwW34X0lqR35I17Q1444AoT1hwGbF8uePSQOqammvoiDrBwdsTbvbn81Nk2I33C9i0bjUp6chUkmI5OzRW1MdNLLR1djVwt+/HO02LtPO+5sP8AEOQFeOXeoVdJhUNRJh7sRYzSJBC7TMWOBLZAHWDjb8O3qCeF4c+dNLzz4jhLWui0mR0ZJ8RpHDRsdTebd28bi1qhrKLH8PxGN9DNDdkTnvp5txKy4sWkbg3/AKb7223WKe/HKrmrqekxqhnEd3uhdKNTWy2Bt9CQtbVZzwWLEHUET556hhAk0wuayP3c9wDQPkTftdc3Yfm7GBVCpxTAJp3RXpmzMaCGi5P3z5uduNuPUn0Yjm7FqrUyGhqIA0Frg63m39SQ5trfW6lPVO/MWV1BzLBPiLKx1YWCkY4wQ8hjiLeLp2O2+/5FVfQieolqJfEmrBJK0AsZpedtgAN+Tx6H6r44Xg+M49O+sp46ieMMcZBE4NaWj/E4gE8clXd0zymyOODEJ6TwnNtIHvAvqsbhntufN37eoqrFstkI3aUl6dZfGAYAIpYmsq5z4k5Hr2H0H63UlRF6FYisahdEaE7oi66q3qVD8PjtO3yReJQHS4G2pzHkj8hb81OMjya8r0d73a0tsRYjc2/RQDreXw5kwKYucIXwyxy235c0A27AX3Ppyp108mbNk6gc14dpYWn2sSLfRZMf/NaEY8t+gRFrSECIgIiICIiAidkCAgRAg5q+1vEwTQyWLnETjdpFnFsPB77C/wCa9f2YY4Z8yzyOnBmpKLQ1jbgjU95Id2J4IvbYr4/atdvLA772vWzVtcOhaAB9Y3Ly/ZYmqWZ2qqdz2gSULJHX2LgCQQPa7gfp7Lzd/wC4/ln/APR00iIvSaBERACIlwOTZB8ayjpKyAwVdNDUREglksYe0n1sVVfUPpY9+MVOa8oyGHEpIw2fDi1ogqhsDY7aDbvuL725vbTSCPKQfkiry4aZa9tocmsSifTTMrsbwYQV8L6PE6VxhnppwWygs2uWn9xcHkHdSDHcUosFwWsxfEJhDSUcLppnn8LWi5/ZfSooqWoqIKiaBj5qdxdDJbzMJFjY+47LRdUsAmzP07x3AKU2qK2jfHD59IMnLQT2BIAPsUx1tWupnZzEKEg605szFiskMZfR0k1VopWUTQHNZvYucbk7Wvx8lcXTrNddV1seE4zUx1c9RC6eCaNrQWhtrseBbzdwbcLivBaTMOEYnU0dVTyxvdIAaeXySQuvYgg2Itv87LpnoBQ4hieN02KVrXSsw+KRrqhjCInSEaQ255dYkm3Hfss9bX71VLTK+Vq8Xy/hOKwyR1lGx2sguc0aXE+txytoi162uQ9vTrAPClhmbLUwvFmslI8m/ALdJI24JK/OH9N8v0s0khjdNqvpD2NcGelrgnb3UyCKPy6+zmoarDMu4Nhwd8NQxa3G7nv87ifmePkLBbXsiKUREeHREXgzBVyUeFSvhGqd9ooR6vcbD/z9F0e9Fhos0AncBZQU317ke/MmFQsJb4VG+VxAvzK3a3/Sp10pbpyZTFpa6N73ujcD95t+fzuoB1snEubY2RA3joWB7xuCHSGzflufdWV06p/hsjYRFYj/AJZrt/8AFc/6rFi56i0oR6pb9ERbUxERAWQsBEAIgRAREQEREFM/aQwNtfSPqXt2FGH6iOPDks4fMtm2+RVWdFMYqsLzDRV8MfiMbSzwkEHS0tAfuR7MK6R6k0cVRgjJZ2kxRy+HLb/65QYifexe13/SuX8pNdheaX0lY8xMpKxwqGX2sTY3aOQSbH5rzeojsyRMKLxqzsdpDmhzSCDuCsrW5Xk14DSN8/8AKZ4N3nd2jy6j8wAfqtkvRidwvFpc35pwXKuHtrMZq2wte7RGwC75HegH+vC/Wc8w0GVss1uOYi8Nhpoy4N1AGR34WNvySdgFw31F6rY1m3Nc2PVkT2QUzvCpaeN3kgZva1+XEm5Py9FXkydkftKtdrV6gdf82TVMlFg1DFgjbXa5386WwPc2sCR2ANv1VXVeec24lWhldmvEZ2vfYOFVo0OJ4Abax5/NQ6eoq6mJpY6zr6nMe5u39QBHPqt1gWFwyxmppSY4Wg3eGm0b9x6cnf8AW4WDJltPMyvpWE+hlzXPhzhhmYsRiE9iXwVkjgx49fNuRvx9FMcn9Xc84NW0+GYvWUeLQwyNimdNSSRuc1x8rg/m+xG4O+3utHkN8FDhTqaWn8B7qoyukey4cCOLjj/zb67yhlFfTVFXhzIXuY8teJiWA6Tva/f027Kr5t6+JS7Yl0HlbNeD5hjtRVA8drbvhdcOae435t3st6ubsDDKKeabD6iRskxEsQhktZ3ctd+G55//ALe8sl48cZomsqYZYayOFj5A5vldquLtI2O4IPG/axC39P1PzOJ8qb4+3l98cytlvHJPFxfA8OrpfL/Mmp2ufZpuBqtew9FtaeCGniEUEUcUbeGsaGtH0C/YWuzHi0ODYVLWyt1EWbGy9tbjwL9vc+i1KeI5frG8XosIpHT1T3EgeWJgu9/yH+vCgOL9TZWyuhoqeCJzfvh5MjgPpt+6+NDh2M5hxR1VNT1DI5meI2d/3bEmwu48egA2A91uqbpzS+HIavE55pXt03ZE1jW732G5/Moqmb29KJwdW6mMvmkfSz07DZxMRG/zadvmQpllTqPgOOSNp3PNHORxI8GMn0Dv/NlqMY6WU8rtVHVuczwyDHIAHX5FnD9tvW6qzG8q1eDY86Wvhmhk8jpPISy2+khwuPobjZFU2y08unI3sewPY5r2uFw4G4IWVzVgud8bwOqka59TSR6iyERNMsTmDe5YbhvPst/QZ2zbVSkHMUTo5gfCDaZjJBfYc7D5kfsiyvUVldeKYlR4ZSuqKyZsbRwO5PoAozhdVPjuY2VZLo4YiHxQPG7GD8R9yf8AeygOEa67EvDjfWYrVlzWl8khfd55N+ABydI+qtzL2GnDKEtme2Sd28jmt224A9gidZ72zXzqpRBSyzEXEbC/8hdfRanNtfDh2AVVZUavChjMjrdw0arfWwb9VyZ1G1iiM9YnJX5/raaG2pr46ZhZ+Es8v1819/kug8Ipm0eFUlI3RaCFkfl42AG35Lmjp2HVecaDEK4eDqm8SQON3Ehxfcj3cfrcLqCMFsYDiC4AAkC1ysXR/dNr+6vHzuWUCItyw9UREBZWFkfNBhERAREQEREHlxeijxHC6qgl0llRE6I3FwLgi/8AquR81xT0GbI5JZnwyVt21LmtsfFB83Pq5pO/qF2EqO6+ZQdK6oraOKOIztM0MjZDqM7RdzdJ4BABFu4Prvj6vH3V7o/CvJG42sjphi0WLZWppxO58gb4ckZ/+N7LNc39j9VKVR/QrNMsc9Nh8kp+Er2nyPG0VS0eYe2oA7eo+avAEEXBuDwVfgv3UiU6zuHNn2zsyu0YZliCSYMs6pqg0+V39APv3+q5WFQJGaLloLgQ2373XQ32roZ63qJI8SWZSUzGlsjSA4WLgBb7wNx9bqhGUrf58mgOhF2vexutzAXe+4vb5rJltE3lopHDZZdo5JmzXhjLtPl1MFzubAXNjc2/S6n2AUcTMOjEtLDHOXNjc6ocLGR+xbcX2Nu3NlCsDrmRSx09G+SoijkAOmYN8Rlxe9xta1iCO3sp5hb8P8eOoBGsuEnnLnRh4FhcHyh2553VE6ThN8vxgymGeGORj4dLA4383puNtuF7qLDaWSnIhNpZpCS4bCRw2PmHdaqgk1jxmwF0rHMIDxa5BBBG+1iLb+notpUVFVAI2iSFz2uuYyfKHelxwNx6+3dQtEa5dh6vhxHSU8Lg0yNLh5QLu7Dtvt3Hot3lLHZMOljxWo1Sxx+IWsjBadIO4AJ3BsefmtbTubM1kkM1KHO/vWsdrcxw5aRyDf24+a+UzIjVx4dUyCKV8j449FhftqaeRz37HhV1m1J3CfExy6GieySJsjDdrmhzSO4K0OM4U3HMaiiqRIaGjYTI3UWiSRw2tb0Frn/Fb1WwyzMZ8Bo3FpaWxNY4Wtu0WP6heHOmOfwfD2thLRV1BLYdQuG2HmeflcbdyR7r3YncbYLajy+eas4YTlwxU8zaiqq5No6Wki1vtbl3ZjduXEe11XFf1jq21EzIH4DTeGATFJI+V7N+5Dmi/wAlscOyPiuJwtrXVrAyomLpRM5xe9p+89xH3nHsOO22y9tb0ogfI34PEoYIiAJGGjB29tJH6kqUM9vm29LyYZ1Yk8UNrqOklaQBaGQxv1d9nEj9QprguP5czdRS00EsNTqZaakmbZ4He7TyPcXHuqK6j9O8yYbC4/wuSvw+MEmroX63xtHBcwgPGwubah7qsMKxjE8Cq/iaPFzOYTeNwkDnAH0cDqafqV3Sn6i+OdXh1PinSrAKl5fRVFZQm2zWOEjG/IOBI/NYwrpXgdLOJ6qpqayRt9OoNaBcWtYBU5lPr1mmnj+Fjo2Zp0We58mmB8bDwDI3yuPuW39VND1rxSqo2tpsHw2jrpA7w45ah87dvXSGrmlkZMM86XBhuHYdg9GY6WJkETQS5xNz6kkla7C8VdjtfI2la6GhpZv7xxs6oI9G8hl+55t6FVTSV+cs1TUjKl0ssjiLtjb4UVvxaWXsLbeZxcdzuFc2BYVSYTQsp6WBsZ0jxHDcvcByT3XF1Ld/jw96p/7Q2Y4YcKZhMUkrnzy6Zgx23hx2e76l/ht+hVq4rX0+G0hqKh4a3UGi5tc/+ALknsAT2XJud8y/2ozxVT0kQfQNv4DQ258IOuw773c67/e5WPrMvbTXuZbajSd9CMF+KxGGqmpw0a7hzjclzHCSTT/1GIE+66CUC6JYXNh2WX+NF4eqSwve9+X89tR07f0qeqfS07ccJY41UREWlMREQFkLCBAREQEROyAiIgLUZtwdmNYNLShsXxAGqnkeD/Lf2cLbrbouTETGpHLkscuD4/VU1M91JFVvBbI112wVLTcFp5AuA4d+R3XRGSccZj2X6euDS2UtDZm2sBIPvAe1/wBwoP1hyiKrxcTjNQ+GoDWzxtFxCWgkSNtuHXtubgafkon01zBPgOOeDIC979PxjA3SJmH/AOZgvYuG/wAxcbkNWPHvFftnwhHEvp9p3LwfXUmMsa1zp2CKwB1ahtf04IXPc2AzwVtVDNIbNb4mzQNMoPDiORa/+913Pj+E4ZmrL5pKhwlpp2h8csZ3Fxs5p+q5mx/KU+G43iFLNRyl7HaSXvLRYXs5o4dq/wDSj1GOYt3R+WnHbjSscNw+ldV/FCmpjLANmh+kuO9/L+I7m/vzc3Ukwd0kkckkcU01K1usRAXc02vwbXvfYD0K9OIYTV0UhnbGdQOprQRtvzx/u63eD0FQK8VVW8ubq8N7hELkA7Em4uN+OwWSdrYfqinkY4TS+E2OTS4M06nyWGotv+4G5G1wtkKhlTHE6kih/mTOL26XNLdjbSOTvYb9uF6G0DnUMU8r4HOa8mN0d7g3sLtPtb6r812Htmq6eGGOd8nDXRtdrk72Pa2w9LBcnZD44XUR4ViT2xPjmqSzVNAxvmDSfKSLetu9+2y+lW2rqcThxEse1znBuhpDiPNYC49bgfuvLI2aQxNp5pKUsn1eHoGlwAOoX9bW37WCnnTbLeNTVtFU1MIj1ME05l8wB30aQO4ab79y1QpjnJOoSm3bytnKMVRBlmgjqmlswhBeD2J3svjNhH8RxiWqxSOOekibopYHi4afxPI7k9r8ALdDYWUK6k5vODUjqLDJAcRfzZt/Db3I/wAXHOwvcr3YjUaYbTHmW/xzMWDYEwNxCsZE4tu2NoLnED2HA+dgof8A8Yss/Eui8GqDW8uLowSfTTq/dV7Hk7NmYIhMyOpbTznWTrtqve5L3bk332C8GM9Gswx1MLqTCmOGn+bIyRkmok/i1G9/kF2GW2XL/wBYXRgfUfKuKyeG2tko3k7CriMQPycfL+q+edOmmUM3RslraEQVAN2VdGRHIQeQSBZwN+CCueP4BiOHsnFK9zJ6d3hPbGSG6xyLbtv7bKRZc6iZuwacU9S+UxuDdXiw3EfNt23af0PzTwjXPuNZIS3Evs+YYZw7CMxV1BDqu6N8Ykv67gtutzgXRzDcMqxIK5kkTWmw+GAcHHlw3IB+d15qHq86PTTVcFHPUkbObJ4QI33IJKU2eMz49E2mo4YInSEh0lFqNh2s5w3PuE7k4rh8xCxCcNy/h0dNA1pexmmGK48SQ9h9SOeFsqQTCnaagtMrt3BvDT6D2CjeVMvVMFUMTxWaSWpDbRse7UWc7k/JeLqxn6jyVg+ryS4jUMd8NETsCNtThzp/e1lG1orG5aInUblWP2hs8Pp8Xlw2jkBZDSOjqT3iZJYED0keNvZpt+IrUfZyyjHXzsxuqk01Jm8RrWNvpsSNJJuBZoP6Ks8Mw/Ec4Zhkkrq187pqzxZnhw1OkJ2HuRvt6n2XXXTbKsOXKA+GYtLmNbEGb2byST3JNvazWrzMUTny90+FFN3ttJ6GmjpKOKli1FkTA0FxuTbuT3K+yIvVaRECICIiAsrCygwiIgIiICIgQERAg+dRDHUU8kEzdUcjS1wva4KpzqNlBmDClrgX1FO15jbIzyzRk8HbltrXNrbAkdxc68+JUcNfQzUk+oMlY5hcw2c24IuD2O6ryY4vDkwqjp5mw4JihwjEpX/w6dviRy6SWxPLgC6/4WE3uDs1242JtY2aMBpMfwuSnlZCZHNGh726gPbYjY79+91U+Z8n4llugdJXtdiuEvmLZJowTLBqNmyFvZvZwbsLnst/kbOH8IbFg9dC5uDUdKGx1hOp8drBrXAbltgbOAvcWKpx3mPsuVnSL5gypiOBV1TW4hQmSkaRpmbOSwsFheQjjm19rrRVkNU2sMMVOaaIMDmeI10oJvYhu9rHnldIUtRS19EyoppoammmZqY9jg9j2nuCNiFqsYyngGKFrqrDog9mqzoxoO43vbngcrlum36ZWxf3c6mqdE6cUzZvDiIY4yR3AdbbSAS3vxvxwvlSfFVUYilq3TyiUB5fFbSDsONr7Hn2Kvv/AIb5XLfPSyOcANDtQGi3BAAtf3IW5wfLOC4UXupKJgc431P8xHyJ4VMdHb8yl81WuXclYjXYhFVYlQwTwt0+FN4g0ggaSHNFgbAW9Ljgq1cKw6mw6KRkAcXSP1yOcblx9SvW1rWjS0AD0ASRpcwtDnNv3HK2YsNcfhXNploM5Y8/CqMQ0PgyYhK4BjHnZgJ+8R+gHckLT5QykX1M2NY/GZq6aXW0POzRvsR+RUtpcOpoHve1uov517+97ncn3K9atV63O5BZEREmtxfAcJxUOFbRRSPII8QDS/8A7huopV9MMJMhfQy+BdoBEkZeTbb7wIKnqIjNKz5hAaHppRRyOkqZ43G22iI3v6kkm/yKmOF4XRYawtpItBcACb82/QfRe1QbqT1Iw3KTvgIojXYs9mpsDXaWxAg6XPPYEjgXPJ43UbWrSNy5qtOXr6n52pMm4MydwElbUu8KmjIJANj53Ab6Rbgbk7bcjlHM2K4tmrGHT1FVVVNQXeZ8tiY29thsHEbAD7vPYX++bszY1nDHqmtrKnXU6tMW38uBn9LW+g9+TdWb0d6YVtRFBidXH8NSl4cXS38SdpFy4Aep3ueb+g38rLkv1F+2vhTMzedQ2HQ7IMRL5p4SyjiADhpBEjuSy53Ha9u3l7m18NAAAAsAvPhtFS4dQw0VHC2GnhbpYxvYf6nuT3JXoXo4MUYq6X1r2xoREVyQEREDsiIgIiICIiAnZEQEREDsgREBAiIPlWU0NXTSU1QzXHI3S4XI2+YVfY9kuppZDNhznyw73Y0XeAeduD7jg+ysZFC+OLeTSrMv4hW5cqneC29BLcR0rnFsWouJLmEjyuve7TvvydlP8Dx6gxZrhTvLZmGz4nghw/8AXuvtX4XS1bHtdGzz/fBbdr/8w7/Pn3USxXLtRRyMbhD9MrBdkcrj90X/ALuXkEejrquO6n7gTtFXtDmfFMKnZR4jE5jWkt0TRhj7erSDpcPqD7KUYbmGmqoWuLHFx/oBN/kDv6evKnXLWxtukWvgxvCpZhAK6KOYmwilPhvJ/wArrFe9jmuF2EOHqDdTiYnwMhE2tyi6CLDnNa0ucQ1o5J2AUTxLqRk2iqH0oxllZUMJDoqKJ9Q4Ec30AgfUqM2ivmXJmIS1avMuYcHy5hsmIYzXxUkDBfzHzO9mtG5PyVG9Q+vbGFwwTDZ4YYSW+LWy6GyvO393HuQPd4B9FUWJ5jzNnHG/iK6SrmmlcGCZrQwAdmxtGw+W5WXJ1la+nlXbLEeFudQOu1bLJJT5W8Kmo5GhsdVJEXTknlwadmnsBYnufRVRUHEsyV0lVNPd97yzvJPPNifb33/RS3JPSrMWLYi2KWD4Zj49b5JwbAHu7a+44bt627q/sldN8vZbpYx4Hx9W0hxqKhoO4/pbw0fr7rNGPN1E7t4QiLX8q+6QdK4nCmxPGKFoomASRwysIM7+zi0/gt67k9rWV5tAA0gWA4WQi9DDhrirqF1axXwIiK1IREQEREBECIAWVhZQYREQERAgIiICIiB2REQERED1WHNa5pa4AgixB7rKINViWB01XAYmnQOzXAuaPluCPoQtC7JsccuqI1UJGwfBUX55Ja637lTNFXbFW3mDSv63CM30kbaimzNBNTx6gI66m0OG531N2/MbqGy4znqjbI1mAYa9ok3NMHMa886hYtJ9eyvF7GvaWPaHNOxBFwV85Kankh8GSCN0draC0W/JVW6ffptMITX9ud67qfmqkm+FqsO8KojBdYVsvA7kGT9D6LzwdUM2VMMc7cKrJAfvN+NI1OOwaAJNvqFf1XlnAqoOEuHRebclpLT+hXkgyTluItLaGR2gWAfUyuFrg8F1juAqvp839aPZb3c+Rsz5jk2gZcaHhuznxiTS25N7v1W/NeGTLGbsQxFlDLPJNPJcGKE7R9t73/Rtl1O7C8OdTCmdQUxgDtXheENN/W3BXop4IaeIRU8McMY4axoaB9AufRb82Ple8ubMn9F62smEuI4dVCLfV8U8R3I4tqDn2+TB23Vt4D0vwCheySoj8bTpIhZdsYcO5N9bj83W9lPECvx9Njp+0q44h+Y2MjjbGxoa1oAaBwAF+kRaExERAREQEREBERAREQERZQYTsiICIgQEREBERAREQETsiAiIgIiICIiAiIgIgQIAREQEREBERACIiAEREBERAREQECLKDCdkRAREQECBEAIiICIiAiIgIiICIiAiIgIiICIiAidkQEREBERAREQERAgIiIAREQECIEBFlYQEREBECICDhEHJQEREBECBAREQEQIgIiICIOFkIMIsrCAiBPVARECAiIgIiICLKwgIsrHdAREQFkLHZAg//9k=" alt="Earth Pulse" />
+      <div>
+        <div class="chat-header-title" id="chat-title">&#x1F4AC; Ask Earth Pulse</div>
+        <div class="chat-header-sub">AI assistant &middot; powered by 4Rmundo</div>
+      </div>
+    </div>
+    <button class="chat-close" onclick="toggleChat()">&#x2715;</button>
+  </div>
+  <div class="chat-suggestions" id="chat-suggestions"></div>
+  <div class="chat-messages" id="chat-messages"></div>
+  <div class="chat-input-row">
+    <input class="chat-input" id="chat-input" type="text" placeholder="Type your question..." onkeydown="if(event.key==='Enter')sendChat()" />
+    <button class="chat-send" onclick="sendChat()">&#x27A4;</button>
+  </div>
+</div>
+
+<div class="site-footer">
+  <div class="footer-brand"><span>4R</span>mundo</div>
+  <div class="footer-sub">Environmental intelligence for a sustainable world</div>
+</div>
+</div><!-- /app -->
+
+<script>
+/* ══ NETLIFY IDENTITY ══ */
+/* ── Password login ── */
+// Change the password below to set your own access password
+var ACCESS_PASSWORD = '4rmundo';
+
+function doPasswordLogin(){
+  var pw = document.getElementById('pw-input');
+  var err = document.getElementById('pw-error');
+  if(!pw) return;
+  if(pw.value.trim() === ACCESS_PASSWORD){
+    try{ sessionStorage.setItem('ep_auth','1'); }catch(e){}
+    if(err) err.style.display='none';
+    showApp({ email:'user@earthpulse', user_metadata:{ full_name:'Earth Pulse' }, app_metadata:{ roles:[] } });
+  } else {
+    if(err) err.style.display='block';
+    pw.value='';
+    pw.focus();
+  }
+}
+
+document.addEventListener('DOMContentLoaded', function(){
+  try{
+    if(sessionStorage.getItem('ep_auth')==='1'){
+      showApp({ email:'user@earthpulse', user_metadata:{ full_name:'Earth Pulse' }, app_metadata:{ roles:[] } });
+    } else {
+      showLogin();
+    }
+  }catch(e){ showLogin(); }
+});
+
+function showApp(user){
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('app').style.display='block';
+  var name = (user.user_metadata && user.user_metadata.full_name) ? user.user_metadata.full_name : user.email;
+  var email = user.email || '';
+  var roles = (user.app_metadata && user.app_metadata.roles) ? user.app_metadata.roles : [];
+  var isAdmin = roles.indexOf('admin') > -1 || email.indexOf('@4rmundo.com') > -1;
+  var initials = name.split(' ').map(function(n){ return n[0]; }).join('').toUpperCase().slice(0,2);
+  document.getElementById('user-avatar').textContent = initials;
+  document.getElementById('user-name').textContent = name;
+  // Role stored silently — not displayed in UI
+  document.getElementById('app-header').style.display='flex';
+  document.getElementById('m-email').value = email;
+  document.getElementById('m-name').value = (name !== email) ? name : '';
+  // Show ad-hoc section always
+  document.getElementById('adhoc-section').style.display='block';
+}
+function showLogin(){ document.getElementById('app').style.display='none'; document.getElementById('login-screen').style.display='flex'; document.getElementById('app-header').style.display='none'; }
+function doLogout(){
+  try{ sessionStorage.removeItem('ep_auth'); }catch(e){}
+  showLogin();
+}
+
+/* ══ B2B / B2C MODE ══ */
+var currentMode = 'b2b';
+function setMode(mode){
+  currentMode = mode;
+  document.getElementById('btn-b2b').className = 'mode-btn' + (mode==='b2b' ? ' active' : '');
+  document.getElementById('btn-b2c').className = 'mode-btn' + (mode==='b2c' ? ' active' : '');
+  var b2bEls = document.querySelectorAll('.b2b-only');
+  for(var i=0;i<b2bEls.length;i++) b2bEls[i].style.display = (mode==='b2b') ? '' : 'none';
+  if(mode==='b2c'){
+    document.getElementById('calc-label').textContent='Your Forest';
+    document.getElementById('area-label').textContent='Forest Area (hectares)';
+    document.getElementById('result-label').textContent='Your CO₂ Sequestration';
+    document.getElementById('result-headline').textContent='This area sequesters approximately';
+  } else {
+    document.getElementById('calc-label').textContent='Forest Parameters';
+    document.getElementById('area-label').textContent='Forest Area';
+    document.getElementById('result-label').textContent='Annual CO₂ Sequestration';
+    document.getElementById('result-headline').textContent='This forest sequesters approximately';
+  }
+  calculate();
+}
+
+/* ══ CALCULATOR DATA ══ */
+var RATES = {boreal:2.7, temperate:6.2, mixed:4.8, atlantic:7.4, mediterranean:3.2};
+var RATE_DESC = {
+  boreal:'Slow-growing boreal conifers (spruce, pine, birch)',
+  temperate:'Productive deciduous forest (beech, oak, hornbeam)',
+  mixed:'Mixed temperate forest (conifer + deciduous blend)',
+  atlantic:'High-rainfall Atlantic forest — fastest European growth',
+  mediterranean:'Drought-adapted Mediterranean forest (cork oak, pine)'
+};
+var BADGE_CLASS = {boreal:'badge-boreal',temperate:'badge-temperate',mixed:'badge-mixed',atlantic:'badge-atlantic',mediterranean:'badge-mediterranean'};
+var ZONE_LABEL = {boreal:'\u{1F332} Boreal',temperate:'\u{1F342} Temperate',mixed:'\u{1F333} Mixed temperate',atlantic:'\u{1F327}️ Atlantic',mediterranean:'☀️ Mediterranean'};
+var COUNTRY_ZONE = {AT:'mixed',BE:'atlantic',BG:'mixed',HR:'mixed',CY:'mediterranean',CZ:'mixed',DK:'atlantic',EE:'boreal',FI:'boreal',FR:'atlantic',DE:'mixed',GR:'mediterranean',HU:'temperate',IE:'atlantic',IT:'mediterranean',LV:'boreal',LT:'boreal',LU:'temperate',MT:'mediterranean',NL:'atlantic',PL:'mixed',PT:'mediterranean',RO:'temperate',SK:'mixed',SI:'mixed',ES:'mediterranean',SE:'boreal'};
+var COUNTRY_NAMES = {AT:'Austria',BE:'Belgium',BG:'Bulgaria',HR:'Croatia',CY:'Cyprus',CZ:'Czech Republic',DK:'Denmark',EE:'Estonia',FI:'Finland',FR:'France',DE:'Germany',GR:'Greece',HU:'Hungary',IE:'Ireland',IT:'Italy',LV:'Latvia',LT:'Lithuania',LU:'Luxembourg',MT:'Malta',NL:'Netherlands',PL:'Poland',PT:'Portugal',RO:'Romania',SK:'Slovakia',SI:'Slovenia',ES:'Spain',SE:'Sweden'};
+var PROJECTS = [
+  {lat:48.1,lng:-2.8,name:'Brittany Forest',type:'reforestation',country:'France',color:'#16a34a',desc:'Mixed Atlantic forest restoration. Oak, beech, and Douglas fir.'},
+  {lat:56.0,lng:9.5,name:'Jutland Forest',type:'reforestation',country:'Denmark',color:'#16a34a',desc:'Temperate forest on former agricultural land in central Jutland.'},
+  {lat:41.1,lng:-7.6,name:'Douro Valley Rewilding',type:'rewilding',country:'Portugal',color:'#0369a1',desc:'Native species rewilding. Replacing invasive eucalyptus with oak and cork.'},
+  {lat:45.5,lng:25.2,name:'Carpathians Rewilding',type:'rewilding',country:'Romania',color:'#0369a1',desc:'Ancient Carpathian forest protection and reforestation.'},
+  {lat:45.2,lng:29.5,name:'Danube Delta',type:'rewilding',country:'Romania',color:'#0369a1',desc:"Europe's largest river delta. Restoring floodplain forests."},
+  {lat:47.8,lng:12.5,name:'Bavaria Alps Forest',type:'reforestation',country:'Germany',color:'#16a34a',desc:'Mixed mountain forest restoration in the Bavarian pre-Alps.'},
+  {lat:68.5,lng:27.0,name:'Lapland Wilderness',type:'rewilding',country:'Finland',color:'#0369a1',desc:'Boreal wilderness restoration. Protecting old-growth taiga and peatlands.'},
+  {lat:42.7,lng:-8.1,name:'Galicia Atlantic Forest',type:'conservation',country:'Spain',color:'#b45309',desc:'Protecting Atlantic oak forests in Galicia. Gold Standard verified.'},
+  {lat:43.8,lng:15.9,name:'Velebit Rewilding',type:'rewilding',country:'Croatia',color:'#0369a1',desc:'Rewilding the Velebit mountains with natural forest regeneration.'},
+  {lat:-15.0,lng:-47.0,name:'Pilot: Chiba 40ha Brazil',type:'conservation',country:'Brazil (pilot)',color:'#b45309',desc:'40-hectare pilot area in Brazil. Proposed by Chiba as test site.'}
+];
+var TYPE_PILL = {reforestation:'pill-reforestation',rewilding:'pill-rewilding',conservation:'pill-conservation'};
+
+var currentAnnual = 0, map = null, satelliteLayer = null, streetLayer = null;
+var adhocCO2 = 0, adhocLabel = '';
+
+function onCountryChange(){
+  var c = document.getElementById('country').value;
+  var tf = document.getElementById('forest-type-field');
+  var af = document.getElementById('area-field');
+  if(!c){ tf.style.display='none'; af.style.display='none'; showEmpty(); return; }
+  var zone = COUNTRY_ZONE[c];
+  document.getElementById('forestType').value = zone;
+  updateBadge(zone);
+  if(currentMode==='b2b') tf.style.display='block';
+  af.style.display='block';
+  // Pre-fill individual contact country
+  document.getElementById('indiv-country').value = COUNTRY_NAMES[c] || '';
+  document.getElementById('m-country').value = COUNTRY_NAMES[c] || '';
+  calculate();
+}
+
+function updateBadge(zone){
+  var b = document.getElementById('type-badge');
+  b.className = 'forest-type-badge ' + BADGE_CLASS[zone];
+  b.textContent = ZONE_LABEL[zone] + ' — ' + RATES[zone] + ' t CO₂/ha/yr';
+}
+
+function showEmpty(){
+  document.getElementById('result-empty').style.display='block';
+  document.getElementById('result-main').classList.remove('visible');
+  document.getElementById('compensate-section').style.display='none';
+  document.getElementById('map-section').style.display='none';
+  document.getElementById('tracker-section').style.display='none';
+  currentAnnual=0;
+}
+
+function fmt(n){
+  if(n>=1000000) return (n/1000000).toLocaleString('en',{maximumFractionDigits:2})+'M';
+  if(n>=1000) return Math.round(n).toLocaleString('en');
+  return n.toLocaleString('en',{maximumFractionDigits:1});
+}
+
+function calculate(){
+  var zone = document.getElementById('forestType').value;
+  var ha = parseFloat(document.getElementById('hectares').value);
+  updateBadge(zone);
+  if(!zone || !ha || ha<=0){ showEmpty(); return; }
+  var rate = RATES[zone], annual = rate * ha;
+  currentAnnual = annual;
+  document.getElementById('result-number').innerHTML = fmt(annual) + '<span> t CO₂/yr</span>';
+  document.getElementById('result-rate').textContent = ha.toLocaleString('en') + ' ha \xd7 ' + rate + ' t CO₂/ha/yr \xb7 ' + RATE_DESC[zone];
+  document.getElementById('stat-10yr').textContent = fmt(annual*10);
+  document.getElementById('stat-rate').textContent = rate;
+  document.getElementById('eq-cars').textContent = fmt(Math.round(annual/2.1));
+  document.getElementById('eq-flights').textContent = fmt(Math.round(annual/1.6));
+  document.getElementById('eq-homes').textContent = fmt(Math.round(annual/3.1));
+  document.getElementById('result-empty').style.display='none';
+  var main = document.getElementById('result-main');
+  main.classList.add('visible','animate-in');
+  setTimeout(function(){ main.classList.remove('animate-in'); }, 400);
+  document.getElementById('compensate-section').style.display='block';
+  // Update abo price estimate (~18 EUR/t)
+  document.getElementById('abo-price').textContent = fmt(Math.round(annual * 18));
+  showMap(); showTracker(annual);
+}
+
+/* ══ PATH SWITCHING ══ */
+function switchPath(path){
+  var panels = document.querySelectorAll('.path-panel');
+  var tabs = document.querySelectorAll('.path-tab');
+  for(var i=0;i<panels.length;i++) panels[i].classList.remove('visible');
+  for(var i=0;i<tabs.length;i++) tabs[i].classList.remove('active');
+  document.getElementById('path-' + path).classList.add('visible');
+  var idx = {abo:0, random:1, individual:2}[path];
+  if(tabs[idx]) tabs[idx].classList.add('active');
+}
+
+/* ══ RANDOM TREES ══ */
+function calcRandom(){
+  var amt = parseFloat(document.getElementById('random-amount').value);
+  var el = document.getElementById('random-result');
+  if(!amt || amt<=0){ el.innerHTML='Enter a budget to see how many trees you can fund.'; return; }
+  var trees = Math.floor(amt / 6);
+  var co2 = (trees * 22 / 1000).toFixed(2);
+  el.innerHTML = 'With <strong>€' + fmt(amt) + '</strong> you fund approx. <strong>' + fmt(trees) + ' trees</strong>, sequestering ~<strong>' + co2 + ' t CO₂/yr</strong>';
+}
+
+/* ══ GIFT FIELDS ══ */
+function toggleGiftFields(){
+  var show = document.getElementById('gift-check').checked;
+  document.getElementById('gift-fields').style.display = show ? 'grid' : 'none';
+}
+function toggleModalGift(){
+  var show = document.getElementById('modal-gift-check').checked;
+  document.getElementById('modal-gift-fields').style.display = show ? 'grid' : 'none';
+}
+
+/* ══ AD-HOC ══ */
+function selectPreset(btn, co2, label){
+  adhocCO2 = co2; adhocLabel = label;
+  document.getElementById('adhoc-co2').value = co2;
+  var btns = document.querySelectorAll('.preset-btn');
+  for(var i=0;i<btns.length;i++) btns[i].classList.remove('selected');
+  btn.classList.add('selected');
+  calcAdhoc();
+}
+
+function calcAdhoc(){
+  var co2 = parseFloat(document.getElementById('adhoc-co2').value) || adhocCO2;
+  var el = document.getElementById('adhoc-result');
+  if(!co2 || co2<=0){ el.innerHTML='Select an action or enter the CO₂ amount.'; return; }
+  var eur = (co2 * 18).toFixed(2);
+  var trees = Math.round(co2 * 1000 / 22);
+  el.innerHTML = '<strong>' + co2 + ' t CO₂</strong> ≈ est. <strong>€' + eur + '</strong> via 4Rmundo — equivalent to planting ~' + trees + ' trees';
+  adhocCO2 = co2;
+}
+
+/* ══ MAP ══ */
+function setLayer(type){
+  if(!map) return;
+  var ON='font-size:11px;font-weight:700;padding:5px 10px;border-radius:6px;border:1.5px solid #16a34a;background:#16a34a;color:#fff;cursor:pointer';
+  var OFF='font-size:11px;font-weight:700;padding:5px 10px;border-radius:6px;border:1.5px solid #cbd5e1;background:#f1f5f9;color:#475569;cursor:pointer';
+  if(type==='satellite'){
+    if(streetLayer) map.removeLayer(streetLayer);
+    if(satelliteLayer) satelliteLayer.addTo(map);
+    document.getElementById('btn-sat').style.cssText=ON;
+    document.getElementById('btn-street').style.cssText=OFF;
+  } else {
+    if(satelliteLayer) map.removeLayer(satelliteLayer);
+    if(streetLayer) streetLayer.addTo(map);
+    document.getElementById('btn-street').style.cssText=ON;
+    document.getElementById('btn-sat').style.cssText=OFF;
+  }
+}
+
+function showMap(){
+  var sec = document.getElementById('map-section');
+  if(sec.style.display==='block') return;
+  sec.style.display='block';
+  setTimeout(function(){
+    if(map){ map.remove(); map=null; }
+    map = L.map('project-map',{zoomControl:true,scrollWheelZoom:true}).setView([50.5,13],4);
+    satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Tiles © Esri',maxZoom:18});
+    streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:18});
+    satelliteLayer.addTo(map);
+    PROJECTS.forEach(function(p){
+      L.circleMarker([p.lat,p.lng],{radius:10,fillColor:p.color,color:'#fff',weight:2.5,opacity:1,fillOpacity:.92})
+       .addTo(map)
+       .bindPopup('<div class="popup-inner"><span class="project-type-pill '+TYPE_PILL[p.type]+'">'+p.type+'</span><h4>'+p.name+'</h4><p>'+p.country+'</p><p>'+p.desc+'</p><a href="javascript:void(0)" onclick="openContact(\'map\')">Contact 4Rmundo ↗</a></div>',{maxWidth:230});
+    });
+  },200);
+}
+
+/* ══ TRACKER ══ */
+function getTrackerData(){ try{ return JSON.parse(localStorage.getItem('co2_tracker')||'{}'); }catch(e){ return {}; } }
+function saveTrackerData(d){ try{ localStorage.setItem('co2_tracker',JSON.stringify(d)); }catch(e){} }
+
+function showTracker(goal){
+  document.getElementById('tracker-section').style.display='block';
+  renderTracker(goal);
+}
+
+function renderTracker(goal){
+  if(!goal) goal=currentAnnual;
+  var d=getTrackerData(), total=d.total||0, actions=d.actions||0;
+  document.getElementById('trk-total').textContent=fmt(total);
+  document.getElementById('trk-actions').textContent=actions;
+  document.getElementById('trk-trees').textContent=fmt(Math.round((total*1000)/22));
+  document.getElementById('trk-bar').style.width=Math.max(2,goal>0?Math.min(100,(total/goal)*100):0)+'%';
+  document.getElementById('trk-goal-val').textContent=fmt(goal)+' t';
+  document.getElementById('trk-goal-label').textContent='Goal: '+fmt(goal)+' t CO₂/yr';
+  var btn=document.getElementById('log-btn');
+  btn.textContent=currentAnnual>0 ? '✓ Log '+fmt(currentAnnual)+' t CO₂ offset' : '✓ Log an offset';
+  btn.disabled=false;
+}
+
+function logOffset(){
+  if(currentAnnual<=0) return;
+  var d=getTrackerData();
+  d.total=(d.total||0)+currentAnnual; d.actions=(d.actions||0)+1;
+  saveTrackerData(d); renderTracker(currentAnnual);
+  var btn=document.getElementById('log-btn');
+  btn.textContent='\u{1F389} Logged! Thank you.'; btn.disabled=true;
+  setTimeout(function(){ btn.textContent='✓ Log '+fmt(currentAnnual)+' t CO₂ offset'; btn.disabled=false; },3000);
+}
+
+function resetTracker(){
+  if(!confirm('Reset your offset history?')) return;
+  saveTrackerData({}); renderTracker(currentAnnual);
+}
+
+/* ══ CONTACT MODAL ══ */
+function openContact(source){
+  var co2str = '';
+  var typeVal = 'subscription';
+  var msg = 'Dear Helge,\n\nI am reaching out via Earth Pulse to express my interest in offsetting CO₂ through 4Rmundo\'s private environmental protection programme.\n\n';
+
+  if(source==='abo'){
+    typeVal='subscription';
+    if(currentAnnual>0) co2str=fmt(currentAnnual)+' t CO₂/yr';
+    msg+=(co2str?'CO₂ to offset: '+co2str+'\n':'')+'Interested in: Annual Subscription\n\n';
+  } else if(source==='random'){
+    typeVal='random';
+    var ramt=document.getElementById('random-amount').value;
+    msg+=(ramt?'Budget: €'+ramt+'\n':'')+'Interested in: Random Trees\n\n';
+  } else if(source==='individual'){
+    typeVal='individual';
+    var indivCountry=document.getElementById('indiv-country').value;
+    var indivSpecies=document.getElementById('indiv-species').value;
+    var treeName=document.getElementById('indiv-treename').value;
+    var giftCheck=document.getElementById('gift-check').checked;
+    var giftName=document.getElementById('gift-name').value;
+    var giftOccasion=document.getElementById('gift-occasion').value;
+    if(currentAnnual>0) co2str=fmt(currentAnnual)+' t CO₂/yr';
+    msg+='Interested in: Individual Selection\n';
+    if(indivCountry) msg+='Preferred country: '+indivCountry+'\n';
+    if(indivSpecies) msg+='Preferred species: '+indivSpecies+'\n';
+    if(treeName) msg+='Tree name: '+treeName+'\n';
+    if(co2str) msg+='CO₂ to offset: '+co2str+'\n';
+    if(giftCheck){
+      msg+='\nThis is a gift';
+      if(giftName) msg+=' for '+giftName;
+      if(giftOccasion) msg+=' ('+giftOccasion+')';
+      msg+='\n';
+    }
+    msg+='\n';
+    if(treeName) document.getElementById('m-treename').value=treeName;
+    if(giftCheck){
+      document.getElementById('modal-gift-check').checked=true;
+      document.getElementById('modal-gift-fields').style.display='grid';
+      if(giftName) document.getElementById('m-gift-name').value=giftName;
+      if(giftOccasion) document.getElementById('m-gift-occasion').value=giftOccasion;
+    }
+    if(indivCountry) document.getElementById('m-country').value=indivCountry;
+  } else if(source==='adhoc'){
+    typeVal='adhoc';
+    if(adhocCO2>0) co2str=adhocCO2+' t CO₂';
+    if(adhocLabel) msg+='Action: '+adhocLabel+'\n';
+    if(co2str) msg+='CO₂ to offset: '+co2str+'\n';
+    msg+='Interested in: Ad-hoc single compensation\n\n';
+  } else if(source==='map'){
+    typeVal='individual';
+    msg+='I saw a project location on the map and would like to learn more.\n\n';
+  }
+
+  msg+='I would like to learn more about:\n- The forest and ecosystem locations 4Rmundo supports\n- How my contribution is tracked and verified\n- Pricing and programme details\n\nPlease feel free to reach out.\n\nKind regards,';
+
+  document.getElementById('m-type').value=typeVal;
+  document.getElementById('m-co2').value=co2str;
+  document.getElementById('m-message').value=msg;
+  document.getElementById('contact-modal').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+
+function closeContact(){ document.getElementById('contact-modal').classList.remove('open'); document.body.style.overflow=''; }
+function closeOnOverlay(e){ if(e.target===document.getElementById('contact-modal')) closeContact(); }
+
+function sendContact(){
+  var name=document.getElementById('m-name').value.trim();
+  var org=document.getElementById('m-org').value.trim();
+  var email=document.getElementById('m-email').value.trim();
+  var country=document.getElementById('m-country').value.trim();
+  var co2=document.getElementById('m-co2').value.trim();
+  var treename=document.getElementById('m-treename').value.trim();
+  var giftName=document.getElementById('m-gift-name').value.trim();
+  var giftOcc=document.getElementById('m-gift-occasion').value.trim();
+  var msg=document.getElementById('m-message').value.trim();
+  var subject=encodeURIComponent('CO₂ Offset Interest — Earth Pulse'+(name?' ('+name+')':''));
+  var body=msg;
+  var details='\n\n---\n';
+  if(name) details+='Name: '+name+'\n';
+  if(org) details+='Organisation: '+org+'\n';
+  if(email) details+='Reply-to: '+email+'\n';
+  if(country) details+='Country: '+country+'\n';
+  if(co2) details+='CO₂: '+co2+'\n';
+  if(treename) details+='Tree name: '+treename+'\n';
+  if(giftName) details+='Gift for: '+giftName+(giftOcc?' ('+giftOcc+')':'')+'\n';
+  body+=details;
+  window.location.href='mailto:helge.rueter@4rmundo.com?subject='+subject+'&body='+encodeURIComponent(body);
+}
+
+/* ══ LANGUAGE & CHAT ══ */
+var currentLang = 'en';
+var chatOpen = false;
+var chatHistory = [];
+var chatStarted = false;
+
+var LANG = {
+  en: {
+    'app-subtitle':'Estimate carbon sequestration — then compensate your emissions',
+    'btn-b2b':'🏢 Company (B2B)','btn-b2c':'👤 Individual (B2C)',
+    'calc-label':'Forest Parameters','area-label':'Forest Area',
+    'result-label':'Annual CO₂ Sequestration','result-headline':'This forest sequesters approximately',
+    'comp-h3':'🌱 Choose your compensation path',
+    'comp-p':'All paths go directly through 4Rmundo’s private programme',
+    'path-abo-tab':'📅 Subscription','path-random-tab':'🌳 Random Trees','path-indiv-tab':'🗺️ Individual',
+    'adhoc-label':'⚡ Quick Compensation — Ad-hoc',
+    'adhoc-p':'Compensate a single action right now — no subscription needed.',
+    'map-h3':'🛰️ Where your CO₂ offset goes',
+    'map-p':'4Rmundo-curated sites — scroll to zoom, click a pin',
+    'tracker-label':'Your Impact Tracker','tracker-h3':'🌳 Your CO₂ offset history',
+    'footer-sub':'Environmental intelligence for a sustainable world',
+    'modal-title':'🌱 Express your interest','modal-subtitle':'Your message goes to helge.rueter@4rmundo.com',
+    'chat-title':'💬 Ask Earth Pulse','chat-placeholder':'Type your question...',
+    'chat-welcome':'Hi! I\u2019m the Earth Pulse assistant. Ask me anything about CO₂ offsetting, 4Rmundo, or how the app works.'
+  },
+  de: {
+    'app-subtitle':'Kohlenstoffspeicherung berechnen — dann kompensieren',
+    'btn-b2b':'🏢 Unternehmen (B2B)','btn-b2c':'👤 Privatperson (B2C)',
+    'calc-label':'Waldparameter','area-label':'Waldfläche',
+    'result-label':'Jährliche CO₂-Speicherung','result-headline':'Dieser Wald speichert ungefähr',
+    'comp-h3':'🌱 Wähle deinen Kompensationsweg',
+    'comp-p':'Alle Wege laufen direkt über das private 4Rmundo-Programm',
+    'path-abo-tab':'📅 Abonnement','path-random-tab':'🌳 Zufällige Bäume','path-indiv-tab':'🗺️ Individuell',
+    'adhoc-label':'⚡ Schnelle Kompensation — Ad-hoc',
+    'adhoc-p':'Kompensiere eine einzelne Aktion sofort — kein Abo nötig.',
+    'map-h3':'🛰️ Wo dein CO₂-Ausgleich hingeht',
+    'map-p':'4Rmundo-kuratierte Standorte — Scrollen zum Zoomen, auf Pin klicken',
+    'tracker-label':'Dein Impact-Tracker','tracker-h3':'🌳 Dein CO₂-Ausgleichsverlauf',
+    'footer-sub':'Umweltintelligenz für eine nachhaltige Welt',
+    'modal-title':'🌱 Interesse bekunden','modal-subtitle':'Deine Nachricht geht an helge.rueter@4rmundo.com',
+    'chat-title':'💬 Earth Pulse fragen','chat-placeholder':'Deine Frage eingeben...',
+    'chat-welcome':'Hallo! Ich bin der Earth Pulse Assistent. Frag mich alles über CO₂-Kompensation, 4Rmundo oder die App.'
+  },
+  pt: {
+    'app-subtitle':'Calcule o sequestro de carbono — depois compense',
+    'btn-b2b':'🏢 Empresa (B2B)','btn-b2c':'👤 Particular (B2C)',
+    'calc-label':'Parâmetros da Floresta','area-label':'Área Florestal',
+    'result-label':'Sequestro Anual de CO₂','result-headline':'Esta floresta sequestra aproximadamente',
+    'comp-h3':'🌱 Escolha seu caminho de compensação',
+    'comp-p':'Todos os caminhos passam pelo programa privado da 4Rmundo',
+    'path-abo-tab':'📅 Assinatura','path-random-tab':'🌳 Árvores Aleatórias','path-indiv-tab':'🗺️ Individual',
+    'adhoc-label':'⚡ Compensação Rápida — Ad-hoc',
+    'adhoc-p':'Compense uma ação única agora — sem assinatura necessária.',
+    'map-h3':'🛰️ Para onde vai seu offset de CO₂',
+    'map-p':'Sites selecionados pela 4Rmundo — role para zoom, clique no marcador',
+    'tracker-label':'Seu Rastreador de Impacto','tracker-h3':'🌳 Seu histórico de compensação de CO₂',
+    'footer-sub':'Inteligência ambiental para um mundo sustentável',
+    'modal-title':'🌱 Manifestar interesse','modal-subtitle':'Sua mensagem vai para helge.rueter@4rmundo.com',
+    'chat-title':'💬 Pergunte ao Earth Pulse','chat-placeholder':'Digite sua pergunta...',
+    'chat-welcome':'Olá! Sou o assistente do Earth Pulse. Pergunte-me qualquer coisa sobre compensação de CO₂ ou 4Rmundo.'
+  },
+  es: {
+    'app-subtitle':'Calcule el secuestro de carbono — luego compense',
+    'btn-b2b':'🏢 Empresa (B2B)','btn-b2c':'👤 Particular (B2C)',
+    'calc-label':'Parámetros del Bosque','area-label':'Área del Bosque',
+    'result-label':'Secuestro Anual de CO₂','result-headline':'Este bosque secuestra aproximadamente',
+    'comp-h3':'🌱 Elige tu camino de compensación',
+    'comp-p':'Todos los caminos pasan por el programa privado de 4Rmundo',
+    'path-abo-tab':'📅 Suscripción','path-random-tab':'🌳 Árboles Aleatorios','path-indiv-tab':'🗺️ Individual',
+    'adhoc-label':'⚡ Compensación Rápida — Ad-hoc',
+    'adhoc-p':'Compensa una acción única ahora — sin suscripción necesaria.',
+    'map-h3':'🛰️ Adónde va su compensación de CO₂',
+    'map-p':'Sitios de 4Rmundo — desplácese para zoom, haga clic en el marcador',
+    'tracker-label':'Su Rastreador de Impacto','tracker-h3':'🌳 Su historial de compensación',
+    'footer-sub':'Inteligencia ambiental para un mundo sostenible',
+    'modal-title':'🌱 Expresar interés','modal-subtitle':'Su mensaje va a helge.rueter@4rmundo.com',
+    'chat-title':'💬 Pregunte a Earth Pulse','chat-placeholder':'Escriba su pregunta...',
+    'chat-welcome':'¡Hola! Soy el asistente de Earth Pulse. Pregúntame sobre compensación de CO₂ o 4Rmundo.'
+  }
+};
+
+var FAQ = {
+  en:[
+    {q:'What is 4Rmundo?',kw:['4rmundo','company','who are','what is'],a:'4Rmundo is an environmental company that identifies forests and ecosystems across Europe (and beyond) needing protection. They connect businesses and individuals directly to verified reforestation and rewilding projects — no middlemen.'},
+    {q:'How does CO₂ compensation work?',kw:['how','compensation','offset','work','function','does it'],a:'You calculate your CO₂ footprint with our calculator. Then choose a path: subscription, random trees, or individual area selection. 4Rmundo allocates your payment to real verified forest areas. After purchase, you get satellite-verified proof — no greenwashing.'},
+    {q:'What does it cost?',kw:['cost','price','how much','euro','pay','money'],a:'Roughly €15–20 per tonne of CO₂. Examples: a Berlin→Lisbon flight (~0.4t) ≈ €7–8. A typical company annual footprint of 50t ≈ €750–1,000. Contact 4Rmundo for an exact quote.'},
+    {q:'Where are the forests?',kw:['where','location','forest','country','map','which country'],a:'Current EU projects: Portugal, Romania, Finland, Germany, France, Spain, Croatia, Denmark. Plus a 40ha pilot site in Brazil. All locations are pinned on the satellite map in the app — click any pin to explore.'},
+    {q:'Can I give a tree as a gift?',kw:['gift','present','give','someone','birthday','name a tree','geschenk'],a:'Yes! Use the Individual path, name your tree, and tick "This is a gift". You can add the recipient\u2019s name and occasion. 4Rmundo will send gift documentation.'},
+    {q:'Is this tax deductible?',kw:['tax','deduct','invoice','b2b','fiscal','receipt','absetz'],a:'For B2B customers, 4Rmundo issues invoices. In Germany and many EU countries, CO₂ compensation can be deducted as a sustainability or CSR expense. Always check with your tax advisor.'},
+    {q:'How is the offset verified?',kw:['real','verified','proof','trust','certif','greenwash','satellite','radar'],a:'4Rmundo uses satellite imagery and radar data (which penetrates tree canopies to measure biomass directly) to verify all forest areas. Each sold area is clearly marked on the map so no area is ever double-sold. This is their core anti-greenwashing promise.'},
+    {q:'How do I start?',kw:['start','begin','how to','first step','get going'],a:'1️⃣ Use the calculator to find your CO₂ amount. 2️⃣ Choose a compensation path. 3️⃣ Click "Contact 4Rmundo". Helge will reply personally to discuss your plan.'},
+    {q:'What are Random Trees?',kw:['random','trees','random trees','budget','automatic'],a:'You enter a budget (e.g. €100) and 4Rmundo automatically distributes it across the best available trees and areas. You receive a personalized factsheet about your specific trees. Great for quick, effortless offsetting.'},
+    {q:'Can companies use this?',kw:['company','companies','b2b','corporate','business','csr','esg'],a:'Yes! Switch to "Company (B2B)" mode at the top. Companies get invoices, detailed reports, and can offset entire teams or supply chains. 4Rmundo also supports ESG/CSR reporting documentation.'},
+  ],
+  de:[
+    {q:'Was ist 4Rmundo?',kw:['4rmundo','unternehmen','wer','was ist'],a:'4Rmundo ist ein Umweltunternehmen, das Wälder und Ökosysteme in Europa und weltweit identifiziert, die Schutz benötigen. Sie verbinden Unternehmen und Privatpersonen direkt mit verifizierten Projekten — ohne Mittelsmänner.'},
+    {q:'Wie funktioniert CO₂-Kompensation?',kw:['wie','kompensation','ausgleich','funktioniert','ablauf'],a:'Du berechnest deinen CO₂-Fußabdruck mit unserem Rechner. Dann wählst du einen Weg: Abo, zufällige Bäume oder individuelle Flächenauswahl. 4Rmundo weist deine Zahlung echten verifizierten Waldgebieten zu und liefert Satellitennachweis.'},
+    {q:'Was kostet es?',kw:['kosten','preis','euro','zahlen','geld','wie viel'],a:'Ungefähr €15–20 pro Tonne CO₂. Beispiele: Flug Berlin→Lissabon (~0,4t) ≈ €7–8. Typischer Firmen-Jahres-Fußabdruck 50t ≈ €750–1.000. Kontaktiere 4Rmundo für ein genaues Angebot.'},
+    {q:'Wo befinden sich die Wälder?',kw:['wo','standort','wald','land','karte','welches land'],a:'Aktuelle EU-Projekte: Portugal, Rumänien, Finnland, Deutschland, Frankreich, Spanien, Kroatien, Dänemark. Plus eine 40ha-Pilotfläche in Brasilien. Alle Standorte sind auf der Satellitenkarte in der App zu sehen.'},
+    {q:'Kann ich einen Baum verschenken?',kw:['geschenk','schenken','verschenken','geburtstag','name'],a:'Ja! Wähle den Individuell-Weg, gib deinem Baum einen Namen und aktiviere "Als Geschenk". Du kannst den Namen und den Anlass des Beschenkten angeben.'},
+    {q:'Ist das steuerlich absetzbar?',kw:['steuer','absetz','rechnung','b2b','unternehmen','quittung'],a:'Für B2B-Kunden stellt 4Rmundo Rechnungen aus. In Deutschland und vielen EU-Ländern ist CO₂-Kompensation als Nachhaltigkeits- oder CSR-Ausgabe absetzbar. Bitte konsultiere deinen Steuerberater.'},
+    {q:'Wie wird der Ausgleich verifiziert?',kw:['real','verifizier','nachweis','vertrauen','zertifikat','greenwashing','satellit'],a:'4Rmundo nutzt Satellitendaten und Radardaten (die Baumkronen durchdringen) zur Verifizierung aller Waldgebiete. Jede verkaufte Fläche wird auf der Karte markiert, damit keine Fläche doppelt verkauft wird.'},
+    {q:'Wie fange ich an?',kw:['anfangen','starten','wie','erster schritt'],a:'1️⃣ CO₂-Bedarf berechnen. 2️⃣ Kompensationsweg wählen. 3️⃣ "4Rmundo kontaktieren" klicken. Helge antwortet persönlich.'},
+  ],
+  pt:[
+    {q:'O que é a 4Rmundo?',kw:['4rmundo','empresa','quem','o que'],a:'A 4Rmundo é uma empresa ambiental que identifica florestas e ecossistemas na Europa e globalmente que precisam de proteção. Conecta empresas e particulares diretamente a projetos verificados de reflorestamento e rewilding.'},
+    {q:'Como funciona a compensação de CO₂?',kw:['como','compensação','offset','funciona'],a:'Você calcula sua pegada de CO₂. Depois escolhe um caminho: assinatura, árvores aleatórias ou seleção individual. A 4Rmundo aloca seu pagamento a áreas florestais reais verificadas por satélite.'},
+    {q:'Quanto custa?',kw:['custo','preço','euro','pagar','quanto'],a:'Aproximadamente €15–20 por tonelada de CO₂. Exemplo: voo Berlim→Lisboa (~0,4t) ≈ €7–8. Entre em contato com a 4Rmundo para um orçamento exato.'},
+    {q:'Onde ficam as florestas?',kw:['onde','localização','floresta','país','mapa'],a:'Projetos atuais na UE: Portugal, Romênia, Finlândia, Alemanha, França, Espanha, Croácia, Dinamarca. Mais uma área piloto no Brasil (40ha). Todos os locais estão no mapa de satélite no aplicativo.'},
+    {q:'Posso dar uma árvore de presente?',kw:['presente','dar','oferecer','aniversário','nome'],a:'Sim! Use o caminho Individual, dê um nome à sua árvore e marque "É um presente". Você pode adicionar o nome e a ocasião do destinatário.'},
+    {q:'Como começo?',kw:['começar','iniciar','como','primeiro passo'],a:'1️⃣ Use a calculadora. 2️⃣ Escolha um caminho. 3️⃣ Clique em "Contatar 4Rmundo". Helge responderá pessoalmente.'},
+  ],
+  es:[
+    {q:'¿Qué es 4Rmundo?',kw:['4rmundo','empresa','quién','qué es'],a:'4Rmundo es una empresa ambiental que identifica bosques y ecosistemas en Europa y globalmente que necesitan protección. Conecta empresas y particulares directamente con proyectos verificados de reforestación y rewilding.'},
+    {q:'¿Cómo funciona la compensación de CO₂?',kw:['cómo','compensación','offset','funciona'],a:'Calculas tu huella de CO₂. Luego eliges un camino: suscripción, árboles aleatorios o selección individual. 4Rmundo asigna tu pago a áreas forestales reales verificadas por satélite.'},
+    {q:'¿Cuánto cuesta?',kw:['costo','precio','euro','pagar','cuánto'],a:'Aproximadamente €15–20 por tonelada de CO₂. Ejemplo: vuelo Berlín→Lisboa (~0,4t) ≈ €7–8. Contacta a 4Rmundo para un presupuesto exacto.'},
+    {q:'¿Dónde están los bosques?',kw:['dónde','ubicación','bosque','país','mapa'],a:'Proyectos actuales en la UE: Portugal, Rumanía, Finlandia, Alemania, Francia, España, Croacia, Dinamarca. Más un área piloto en Brasil (40ha). Todos los proyectos están en el mapa satelital.'},
+    {q:'¿Puedo regalar un árbol?',kw:['regalo','regalar','obsequio','cumpleaños','nombre'],a:'¡Sí! Usa el camino Individual, ponle nombre a tu árbol y marca "Es un regalo". Puedes añadir el nombre y la ocasión del destinatario.'},
+    {q:'¿Cómo empiezo?',kw:['empezar','comenzar','cómo','primer paso'],a:'1️⃣ Usa la calculadora. 2️⃣ Elige un camino. 3️⃣ Haz clic en "Contactar 4Rmundo". Helge responderá personalmente.'},
+  ]
+};
+
+function setLang(lang) {
+  if (!LANG[lang]) return;
+  currentLang = lang;
+  var t = LANG[lang];
+  try { localStorage.setItem('ep_lang', lang); } catch(e) {}
+  ['en','de','pt','es'].forEach(function(l){
+    var b = document.getElementById('lang-'+l);
+    if(b){ b.className = 'lang-btn' + (l===lang?' active':''); }
+  });
+  function setText(id, key){
+    var el = document.getElementById(id);
+    if(el && t[key]) el.textContent = t[key];
+  }
+  function setHTML(id, key){
+    var el = document.getElementById(id);
+    if(el && t[key]) el.innerHTML = t[key];
+  }
+  function setQText(sel, key){
+    var el = document.querySelector(sel);
+    if(el && t[key]) el.textContent = t[key];
+  }
+  setText('btn-b2b','btn-b2b'); setText('btn-b2c','btn-b2c');
+  setText('calc-label','calc-label'); setText('area-label','area-label');
+  setHTML('result-label','result-label'); setText('result-headline','result-headline');
+  setQText('.header p','app-subtitle');
+  setQText('#compensate-section .comp-header h3','comp-h3');
+  setQText('#compensate-section .comp-header p','comp-p');
+  var tabs = document.querySelectorAll('.path-tab');
+  if(tabs[0] && t['path-abo-tab']) tabs[0].textContent = t['path-abo-tab'];
+  if(tabs[1] && t['path-random-tab']) tabs[1].textContent = t['path-random-tab'];
+  if(tabs[2] && t['path-indiv-tab']) tabs[2].textContent = t['path-indiv-tab'];
+  setQText('#adhoc-section .section-label','adhoc-label');
+  setQText('#adhoc-section > p','adhoc-p');
+  setQText('#map-section .map-header-text h3','map-h3');
+  setQText('#map-section .map-header-text p','map-p');
+  setQText('#tracker-section .section-label','tracker-label');
+  setQText('.tracker-top h3','tracker-h3');
+  setQText('.footer-sub','footer-sub');
+  setQText('.modal-title','modal-title');
+  setQText('.modal-subtitle','modal-subtitle');
+  setQText('#chat-title','chat-title');
+  var inp = document.getElementById('chat-input');
+  if(inp && t['chat-placeholder']) inp.placeholder = t['chat-placeholder'];
+  // Refresh suggestion chips in current lang
+  renderChatSuggestions();
+  document.documentElement.lang = lang;
+}
+
+/* ══ CHAT FUNCTIONS ══ */
+function toggleChat(){
+  chatOpen = !chatOpen;
+  var panel = document.getElementById('chat-panel');
+  var badge = document.getElementById('chat-badge');
+  if(chatOpen){
+    panel.classList.add('open');
+    badge.style.display='none';
+    if(!chatStarted){
+      chatStarted=true;
+      var t=LANG[currentLang]||LANG.en;
+      addChatMessage('bot', t['chat-welcome']);
+      renderChatSuggestions();
+    }
+    setTimeout(function(){
+      var msgs=document.getElementById('chat-messages');
+      if(msgs) msgs.scrollTop=msgs.scrollHeight;
+    },100);
+  } else {
+    panel.classList.remove('open');
+  }
+}
+
+function renderChatSuggestions(){
+  var faq = FAQ[currentLang]||FAQ.en;
+  var wrap = document.getElementById('chat-suggestions');
+  if(!wrap) return;
+  wrap.innerHTML='';
+  faq.slice(0,5).forEach(function(item){
+    var chip=document.createElement('button');
+    chip.className='suggestion-chip';
+    chip.textContent=item.q;
+    chip.onclick=function(){ handleChatQuery(item.q); };
+    wrap.appendChild(chip);
+  });
+}
+
+function addChatMessage(role, text){
+  var msgs=document.getElementById('chat-messages');
+  if(!msgs) return;
+  var div=document.createElement('div');
+  div.className='chat-msg '+role;
+  // Allow basic links
+  div.innerHTML=text.replace(/helge\.rueter@4rmundo\.com/g,'<a href="mailto:helge.rueter@4rmundo.com">helge.rueter@4rmundo.com</a>');
+  msgs.appendChild(div);
+  msgs.scrollTop=msgs.scrollHeight;
+  chatHistory.push({role:role,text:text});
+}
+
+function showTyping(){
+  var msgs=document.getElementById('chat-messages');
+  if(!msgs) return null;
+  var div=document.createElement('div');
+  div.className='chat-msg bot'; div.id='typing-bubble';
+  div.innerHTML='<div class="typing-indicator"><span></span><span></span><span></span></div>';
+  msgs.appendChild(div); msgs.scrollTop=msgs.scrollHeight;
+  return div;
+}
+
+function findFAQAnswer(query){
+  var faq=FAQ[currentLang]||FAQ.en;
+  var q=query.toLowerCase();
+  var best=null, bestScore=0;
+  for(var i=0;i<faq.length;i++){
+    var score=0;
+    for(var j=0;j<faq[i].kw.length;j++){
+      if(q.indexOf(faq[i].kw[j].toLowerCase())>-1) score+=faq[i].kw[j].length;
+    }
+    if(score>bestScore){ bestScore=score; best=faq[i]; }
+  }
+  if(bestScore>=3) return best.a;
+  return null;
+}
+
+function getFallback(){
+  var t=currentLang;
+  var fallbacks={
+    en:'I don\u2019t have a specific answer for that. Please contact 4Rmundo directly at helge.rueter@4rmundo.com — Helge will be happy to help!',
+    de:'Dafür habe ich keine spezifische Antwort. Bitte kontaktiere 4Rmundo direkt unter helge.rueter@4rmundo.com — Helge hilft gerne weiter!',
+    pt:'Não tenho uma resposta específica para isso. Por favor contate a 4Rmundo diretamente em helge.rueter@4rmundo.com — Helge terá prazer em ajudar!',
+    es:'No tengo una respuesta específica para eso. Por favor contacte a 4Rmundo directamente en helge.rueter@4rmundo.com — Helge estará encantado de ayudar!'
+  };
+  return fallbacks[t]||fallbacks.en;
+}
+
+function handleChatQuery(query){
+  addChatMessage('user', query);
+  var typing=showTyping();
+  setTimeout(function(){
+    if(typing) typing.remove();
+    var answer=findFAQAnswer(query);
+    addChatMessage('bot', answer||getFallback());
+  }, 600);
+}
+
+function sendChat(){
+  var inp=document.getElementById('chat-input');
+  if(!inp) return;
+  var val=inp.value.trim();
+  if(!val) return;
+  inp.value='';
+  handleChatQuery(val);
+}
+
+// Init on load
+document.addEventListener('DOMContentLoaded', function(){
+  try{
+    var saved=localStorage.getItem('ep_lang');
+    if(saved && LANG[saved]) setLang(saved);
+  }catch(e){}
+  // Show badge after 3s to draw attention
+  setTimeout(function(){
+    if(!chatOpen){
+      var b=document.getElementById('chat-badge');
+      if(b) b.style.display='flex';
+    }
+  }, 3000);
+});
+
+document.addEventListener('keydown', function(e){ if(e.key==='Escape') closeContact(); });
+document.addEventListener('DOMContentLoaded', function(){
+  var d=getTrackerData();
+  if(d.total){ document.getElementById('tracker-section').style.display='block'; renderTracker(0); }
+});
+</script>
+</body>
+</html>
